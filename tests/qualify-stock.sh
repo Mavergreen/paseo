@@ -1,0 +1,32 @@
+#!/bin/sh
+# platform: macOS-only -- disposable Mavericks VM only
+set -eu
+[ "${1:-}" = --disposable-stock-guest ] || exit 77
+test "$(sw_vers -productVersion)" = 10.9.5
+test -f PUBLISH_HOLD
+pkg="dist/paseo-${PASEO_EXPECT_VERSION:?}.pkg"
+test -s "$pkg"
+sudo -n true
+if pkgutil --pkg-info Wowfunhappy.AquaWebKitFrameworks; then exit 1; fi
+absent() {
+  for path in '/Applications/Mavericks Paseo.app' /usr/local/mavergreen/paseo /usr/local/mavergreen/bin/paseo \
+    '/Library/Application Support/Mavergreen/paseo-updater.app' /Library/LaunchAgents/dev.mavergreen.paseo-updatecheck.plist; do
+    if [ -e "$path" ] || [ -L "$path" ]; then echo "Unexpected $path"; exit 1; fi
+  done
+  if pkgutil --pkg-info dev.mavergreen.paseo; then exit 1; fi
+}
+absent
+sh tests/qualify-archive.sh "dist/paseo-$PASEO_EXPECT_VERSION-macos-x86_64.tar.gz" "$PASEO_EXPECT_VERSION"
+sh deps/install.sh
+test -f /usr/local/mavergreen/openssl35/mavergreen.plist
+absent
+log=$(mktemp /private/tmp/paseo-install.XXXXXXXX)
+trap 'rm -f "$log"' EXIT
+if sudo installer -dumplog -pkg "$pkg" -target / >"$log" 2>&1; then
+  echo 'Unexpected install on stock Mavericks'
+  exit 1
+fi
+grep -F 'Install AquaWebKit on the target volume' "$log" || { tail -40 "$log"; exit 1; }
+absent
+echo 'PASS stock guest refused missing AquaWebKit and left Paseo absent'
+touch /private/tmp/paseo-stock-passed
