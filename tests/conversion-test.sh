@@ -119,7 +119,12 @@ const changed = new Set(['node_modules/node-pty/lib/unixTerminal.js',
   'node_modules/@getpaseo/server/dist/server/server/daemon-worker.js',
   'dist/daemon/runtime-paths.js', 'dist/daemon/daemon-manager.js', 'dist/integrations/cli-install/index.js',
   'node_modules/@getpaseo/server/dist/server/server/config.js'])
+for (const dependency of ['electron-updater', 'lazy-val'])
+  assert.equal(fs.existsSync(res+'/app/node_modules/'+dependency), false, dependency)
 for (const {path} of asar.walk(archive.header)) {
+  if (/^node_modules\/(electron-updater|lazy-val)\//.test(path)) continue
+  if (!/\.[cm]?js$/.test(path)) continue
+  assert.doesNotMatch(fs.readFileSync(res+'/app/'+path,'utf8'), /['"](electron-updater|lazy-val)(?:['"]|\/)/, path)
   if (!path.endsWith('.js')) continue
   const differs = !asar.readFile(archive,path).equals(fs.readFileSync(res+'/app/'+path))
   assert.equal(differs, changed.has(path), path)

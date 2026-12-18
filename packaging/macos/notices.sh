@@ -21,7 +21,7 @@ sources = {
     'xxhash': inputs / 'esbuild/internal/xxhash/LICENSE.txt',
 }
 
-for name in ('KaTeX', 'OpenCode', 'xterm.js', 'standardwebhooks', 'msgpackr-extract', 'cookie-signature'):
+for name in ('KaTeX', 'KaTeX-fonts', 'OpenCode', 'xterm.js', 'standardwebhooks', 'msgpackr-extract', 'cookie-signature'):
     sources[name] = licenses / name
 
 def check(path):
@@ -75,6 +75,7 @@ third-party notices appear in the bundled packages under app.asar
 and builtin-plugins, and in the license files in Contents/Resources.
 LICENSE.OpenCode covers @opencode-ai/sdk and @opencode/{client,protocol,schema}.
 LICENSE.xterm.js accompanies @xterm/headless and @xterm/addon-serialize.
+LICENSE.KaTeX-fonts accompanies the KaTeX web fonts.
 LICENSE.cookie-signature accompanies the server's nested copy.
 LICENSE.KaTeX accompanies the web app's KaTeX bundle.
 The Claude Agent SDK has separate terms. See LICENSE.Claude-Agent-SDK.
