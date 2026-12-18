@@ -14,10 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - name: Require the held product and unchanged build inputs
+      - name: Require the held quit-fix candidate and unchanged build inputs
         run: |
           test -f PUBLISH_HOLD
-          git diff --exit-code 42783afecf9908831a9c92917337813fef8d8888 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
+          git diff --exit-code 6d7f5db2b038714f86a6ee4059f8720b6b46fdec HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - uses: actions/setup-node@v7
         with:
