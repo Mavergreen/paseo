@@ -1,0 +1,12 @@
+const net=require('node:net'),assert=require('node:assert/strict')
+const sock=process.env.HOME+'/probe.sock'
+const server=net.createServer(s=>s.end('test'))
+server.listen(sock,()=>net.connect(sock).once('data',d=>{assert.equal(d.toString(),'test');server.close();console.log('private socket OK')}))
+const tcp=net.createServer()
+tcp.once('error',e=>{assert.equal(e.code,'EPERM'); console.log('tcp denied')})
+tcp.listen(0,'127.0.0.1',()=>{tcp.close();process.exitCode=1})
+assert.equal(require('child_process').spawnSync('/usr/bin/true').error.code,'EPERM')
+assert.equal(require('child_process').spawnSync(process.execPath,['--version']).status,0)
+const other=net.createServer()
+other.once('error',e=>{assert.equal(e.code,'EPERM');console.log('second Unix socket denied')})
+other.listen(process.env.HOME+'/other.sock',()=>{other.close();process.exitCode=1})

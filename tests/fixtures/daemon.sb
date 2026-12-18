@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+(deny network*)
+(allow network* (local unix-socket (path-literal (string-append (param "HOME") "/probe.sock"))) (remote unix-socket (path-literal (string-append (param "HOME") "/probe.sock"))))
+(deny process-exec)
+(allow process-exec (literal (param "NODE")) (literal "/bin/sh") (literal "/usr/bin/dirname") (literal "/usr/bin/readlink") (literal "/usr/bin/basename"))
