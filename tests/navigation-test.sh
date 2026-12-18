@@ -13,6 +13,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const dir = process.argv[2]
 const source = fs.readFileSync(dir+'/EHWindow.m','utf8')
+const host = fs.readFileSync(dir+'/EHApp.m','utf8')
+assert.match(host, /if \(_quitting\) return NSTerminateNow;\s*if \(!_paseoWaitingForQuit\)[^]*emit:@"app.beforeQuit"[^]*return NSTerminateLater;/)
+assert.match(host, /channelDidDisconnect:[^]*?\[self paseoFinishQuit\];/)
+assert.match(host, /@"app.quit"\]\) \{\s*\[self paseoFinishQuit\];/)
+assert.match(host, /@"app.cancelQuit"[^]*?_paseoWaitingForQuit = NO;\s*\[NSApp replyToApplicationShouldTerminate:NO\];/)
+assert.match(host, /if \(_paseoWaitingForQuit\) \[NSApp replyToApplicationShouldTerminate:YES\];/)
 function method(anchor) {
   const start = source.indexOf(anchor)
   assert(start >= 0, anchor)

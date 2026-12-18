@@ -99,6 +99,24 @@ function assemble(inputs, runtimes, output, tmp) {
   edit(converter+'/runtime/js/bootstrap.js', [
     ['  Module._load(entry, null, true);', '  process.argv.splice(1, 1);\n  Module._load(entry, null, true);']
   ])
+  // Paseo cancels the first quit, drains its owned daemon and calls app.exit().
+  edit(converter+'/runtime/js/electron/app.js', [
+    ["ctx.channel.on('event:app.beforeQuit', () => app.emit('before-quit', {}));",`let quitPending = false;
+  function requestQuit() {
+    if (quitPending) return;
+    quitPending = true;
+    const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    try { app.emit('before-quit', event); }
+    catch (error) {
+      quitPending = false;
+      ctx.channel.post('app.cancelQuit', {});
+      throw error;
+    }
+    if (!event.defaultPrevented) ctx.channel.post('app.quit', {});
+  }
+  ctx.channel.on('event:app.beforeQuit', requestQuit);`],
+    ["quit: () => ctx.channel.post('app.quit', {}),", "quit: requestQuit,"]
+  ])
   function install(source, target) {
     fs.accessSync(source, fs.constants.X_OK)
     fs.mkdirSync(path.dirname(target), {recursive:true})

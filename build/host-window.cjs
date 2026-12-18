@@ -165,4 +165,30 @@ const tagged = replaceOnce(app, '[[self windowForPayload:payload] loadURL:url];'
         window.loadId = [payload[@"loadId"] integerValue];
         [window loadURL:url];`)
 fs.writeFileSync(process.argv[3],out)
-fs.writeFileSync(process.argv[5],tagged)
+const pending = replaceOnce(tagged, '    BOOL _quitting;', '    BOOL _quitting;\n    BOOL _paseoWaitingForQuit;')
+const deferred = replaceOnce(pending, `    [_channel emit:@"app.beforeQuit" payload:@{}];
+    return NSTerminateNow;`, `    if (!_paseoWaitingForQuit) {
+        _paseoWaitingForQuit = YES;
+        [_channel emit:@"app.beforeQuit" payload:@{}];
+    }
+    return NSTerminateLater;`)
+// The JS side finishes through app.exit(). Channel loss can race its final command.
+const completed = replaceOnce(deferred, `    _quitting = YES;
+    [NSApp terminate:nil];`, `    [self paseoFinishQuit];
+}
+
+- (void)paseoFinishQuit {
+    if (_quitting) return;
+    _quitting = YES;
+    if (_paseoWaitingForQuit) [NSApp replyToApplicationShouldTerminate:YES];
+    else [NSApp terminate:nil];`)
+const cancellable = replaceOnce(completed, '    if ([method isEqualToString:@"app.quit"]) {', `    if ([method isEqualToString:@"app.cancelQuit"]) {
+        if (_paseoWaitingForQuit && !_quitting) {
+            _paseoWaitingForQuit = NO;
+            [NSApp replyToApplicationShouldTerminate:NO];
+        }
+        return [NSNull null];
+    }
+    if ([method isEqualToString:@"app.quit"]) {`)
+fs.writeFileSync(process.argv[5], replaceOnce(cancellable, `        _quitting = YES;
+        [NSApp terminate:nil];`, '        [self paseoFinishQuit];'))
