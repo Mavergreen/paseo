@@ -37,11 +37,13 @@ record=$(mktemp /private/tmp/paseo-original.XXXXXXXX)
 log=$(mktemp /private/tmp/paseo-replacement.XXXXXXXX)
 trap 'rm -f "$record" "$log"' EXIT
 shasum -a 256 "$res/node" "$res/.paseo-managed" /usr/local/mavergreen/bin/paseo >"$record"
+start=$(sudo stat -f %z /var/log/install.log)
 if sudo installer -dumplog -pkg "$pkg" -target / >"$log" 2>&1; then
   echo 'Unexpected replacement of installed Paseo'
   exit 1
 fi
-grep -F 'Mavericks Paseo requires a first installation' "$log" || { tail -40 "$log"; exit 1; }
+sudo tail -c "+$((start + 1))" /var/log/install.log >>"$log"
+grep -F './preinstall: Mavericks Paseo requires a first installation' "$log" || { tail -40 "$log"; exit 1; }
 shasum -a 256 -c "$record"
 sh tests/smoke-mavericks.sh || exit 1
 echo 'PASS installation and guarded same-version refusal'

@@ -53,3 +53,4 @@ jobs:
         run: |
           export PASEO_EXPECT_VERSION=0.21.5-mavericks.1
           sh tests/qualify-installed.sh --disposable-provisioned-guest || exit 1
+          sh tests/qualify-daemon.sh --disposable-provisioned-guest || exit 1

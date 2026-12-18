@@ -22,11 +22,13 @@ test -f /usr/local/mavergreen/openssl35/mavergreen.plist
 absent
 log=$(mktemp /private/tmp/paseo-install.XXXXXXXX)
 trap 'rm -f "$log"' EXIT
+start=$(sudo stat -f %z /var/log/install.log)
 if sudo installer -dumplog -pkg "$pkg" -target / >"$log" 2>&1; then
   echo 'Unexpected install on stock Mavericks'
   exit 1
 fi
-grep -F 'Install AquaWebKit on the target volume' "$log" || { tail -40 "$log"; exit 1; }
+sudo tail -c "+$((start + 1))" /var/log/install.log >>"$log"
+grep -F './preinstall: Install AquaWebKit on the target volume' "$log" || { tail -40 "$log"; exit 1; }
 absent
 echo 'PASS stock guest refused missing AquaWebKit and left Paseo absent'
 touch /private/tmp/paseo-stock-passed
