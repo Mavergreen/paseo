@@ -57,6 +57,9 @@ function convert(converter, source, output) {
     if (path.basename(file) !== 'app.asar') throw Error('Unexpected archive: ' + file)
     const archive = read(file)
     prepare(archive, fs.fstatSync(archive.fd).size)
+    const modules = archive.header.files.node_modules.files
+    delete modules['electron-updater']
+    delete modules['lazy-val']
     return archive
   }
   const { readInfoPlist } = require(path.join(converter, 'src/analyze.js'))

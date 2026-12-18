@@ -30,16 +30,20 @@ Before publication, resolve these outstanding items.
    The SDK's `package.json` identifies version 0.3.326. Permission to
    redistribute these SDK files is UNVERIFIED. Confirm applicable rights
    or exclude the SDK and qualify the resulting build.
-2. `ls app.asar/node_modules/lazy-val` shows only `out` and `package.json`.
-   The manifest lists MIT and Vladimir Krivosheev for 1.0.5. Verify the
-   copyright notice. Complete the review of bundled web code, fonts,
-   retained sherpa-onnx JavaScript and other transitive components.
+2. Complete the review of bundled web code, retained sherpa-onnx
+   JavaScript and other transitive components.
+
+The conversion omits electron-updater and lazy-val. In the original converted
+app directory, `rg -l --no-ignore 'lazy-val' -g package.json` returned only
+those two packages. Sparkle replaces the desktop updater.
 
 For [Apache 2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0#redistribution),
 `sh tests/conversion-test.sh "$PASEO_INPUTS" "$runtimes"` checks change
 notices on patched app JavaScript, the CLI entry point, renderer and plist.
 
 ### Supplemental license sources
+
+- [KaTeX fonts](https://github.com/KaTeX/katex-fonts/blob/56e79c93c88c9054b017cc92e496b383e0bf82d7/LICENSE)
 
 Recheck `packaging/macos/licenses` when updating the desktop ZIP.
 `grep -Eo '0\.16\.[0-9]+' app-dist/_expo/static/js/web/katex-*.js`

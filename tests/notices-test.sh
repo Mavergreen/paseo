@@ -53,7 +53,7 @@ refuse
 mv "$tmp/chromium" "$resources/LICENSES.chromium.html"
 collect
 cmp "$sdk" "$dest/LICENSE.Claude-Agent-SDK"
-for name in KaTeX OpenCode xterm.js standardwebhooks msgpackr-extract cookie-signature; do
+for name in KaTeX KaTeX-fonts OpenCode xterm.js standardwebhooks msgpackr-extract cookie-signature; do
   cmp "packaging/macos/licenses/$name" "$dest/LICENSE.$name"
 done
 cmp "$dest/LICENSE.Paseo" "$resources/app.asar/node_modules/@getpaseo/server/LICENSE"
