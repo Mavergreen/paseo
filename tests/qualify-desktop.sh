@@ -25,7 +25,7 @@ for tool in claude codex pi gemini agy opencode; do
   if command -v "$tool" >/dev/null 2>&1; then echo "Unexpected provider $tool"; exit 1; fi
 done
 sed '/^[(]allow process-exec/d' tests/fixtures/daemon.sb >"$home/profile"
-echo '(allow process-exec (literal (param "DESKTOP")) (literal (param "NODE")) (literal "/usr/sbin/scutil"))' >>"$home/profile"
+echo '(allow process-exec (literal (param "DESKTOP")) (literal (param "NODE")) (literal "/usr/sbin/scutil") (literal "/usr/bin/pgrep"))' >>"$home/profile"
 isolated() {
   exec env -i PASEO_ELECTRON_USER_DATA_DIR="$home/userData" HOME="$home" PASEO_HOME="$home/data" TMPDIR="$home" SHELL=/bin/sh PATH=/usr/bin:/bin:/usr/sbin:/sbin \
     /usr/bin/sandbox-exec -D HOME="$home" -D NODE="$node" -D DESKTOP="$exe" -f "$home/profile" "$@"
