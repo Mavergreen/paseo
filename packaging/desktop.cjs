@@ -1,0 +1,147 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const { execFileSync } = require('node:child_process')
+const { convert } = require('./asar.cjs')
+
+function replaceOnce(text, anchor, replacement) {
+  const parts = text.split(anchor)
+  if (parts.length !== 2) throw Error('Missing or duplicate patch anchor: ' + anchor)
+  return parts.join(replacement)
+}
+
+function edit(file, changes) {
+  let text = fs.readFileSync(file, 'utf8')
+  for (const [from, to] of changes) text = replaceOnce(text, from, to)
+  fs.writeFileSync(file, text)
+}
+
+function patch(res) {
+  require('./provider-updates.cjs')(res+'/app/node_modules/@getpaseo/server/dist/server/server/agent',edit)
+  edit(res+'/app/node_modules/node-pty/lib/unixTerminal.js', [
+    ["helperPath = helperPath.replace('app.asar', 'app.asar.unpacked');", '']
+  ])
+  const main = res+'/app/dist/main.js'
+  const source = fs.readFileSync(main,'utf8')
+  const start = source.indexOf('electron_1.protocol.handle(APP_SCHEME,')
+  const original = source.slice(start,source.indexOf('    await applyAppIcon();',start))
+  if (require('node:crypto').createHash('sha256').update(original).digest('hex') !==
+      '8a16fc2dc263b1c9c17a881ad9ca3b6ec83179f5ec3878678b70fd66ed6b0906')
+    throw Error('Unexpected desktop protocol handler')
+  fs.copyFileSync(__dirname+'/assets.cjs',res+'/app/dist/mavericks-assets.cjs')
+  edit(main, [[original, 'electron_1.protocol.handle(APP_SCHEME, require("./mavericks-assets.cjs")(appDistDir));\n']])
+  edit(res+'/app/dist/daemon/runtime-paths.js', [
+    ['"app.asar.unpacked", "dist"', '"app.asar", "dist"']
+  ])
+  require('./sparkle.cjs')(res,edit)
+  const stop = 'async function stopDesktopDaemon(reason = DEFAULT_DESKTOP_DAEMON_STOP_REASON, confirmedInstance) {'
+  edit(res+'/app/dist/daemon/daemon-manager.js', [
+    ['async function startDaemon() {', `let restartPending = false;
+const restartToken = Symbol("confirmed desktop restart");
+async function startDaemon() {`],
+    [stop, `async function stopDesktopDaemon(reason = DEFAULT_DESKTOP_DAEMON_STOP_REASON, confirmedInstance, approvedRestart, token) {
+    if (isReplacement(reason) && (!approvedRestart || reason !== "version_mismatch" || token !== restartToken)) throw Error("Updates cannot stop the running daemon without confirmation.");`],
+    ['const launchedThisSession = Boolean(instance &&', `if (approvedRestart && (home !== approvedRestart.home ||
+        instance?.desktopManaged !== true || instance.pid !== approvedRestart.pid ||
+        instance.startedAt !== approvedRestart.startedAt ||
+        !(await replacesDesktopDaemon(reason, instance)))) throw Error("Daemon changed before restart.");
+    const launchedThisSession = Boolean(instance &&`],
+    ['"daemon version mismatch, restarting"', '"daemon version mismatch"'],
+    ['await stopDesktopDaemon("version_mismatch");', `if (current.status !== "running" || !Number.isSafeInteger(current.pid) ||
+                current.pid <= 0 || !current.startedAt) return current;
+            if (restartPending) return current;
+            restartPending = true;
+            try {
+                const choice = await electron_1.dialog.showMessageBox({
+                    type: "warning", buttons: ["Keep Running", "Restart Daemon"], defaultId: 0, cancelId: 0,
+                    message: "Restart the built-in daemon to use this version of Paseo?",
+                    detail: "Restarting can interrupt active work and pending approvals. Older daemons may also close terminals. Keep running if you need to finish work first."
+                });
+                if (choice?.response !== 1) return resolveDesktopDaemonStatus();
+                const latest = await resolveDesktopDaemonStatus();
+                if (latest.status !== "running" || !latest.desktopManaged ||
+                    latest.version !== current.version || latest.pid !== current.pid ||
+                    latest.startedAt !== current.startedAt || latest.home !== current.home ||
+                    !(await desktop_settings_electron_js_1.getDesktopSettingsStore().get()).daemon.manageBuiltInDaemon)
+                    return latest;
+                const result = await stopDesktopDaemon("version_mismatch", undefined, current, restartToken);
+                if (result.status !== "stopped") return result;
+                assertBuiltInDaemonManagementEnabled(await desktop_settings_electron_js_1.getDesktopSettingsStore().get());
+                if (getPaseoHome() !== current.home) throw Error("Daemon home changed during restart.");
+            } finally {
+                restartPending = false;
+            }`]
+  ])
+  const cli = res+'/app/dist/integrations/cli-install/index.js'
+  if (!fs.readFileSync(cli,'utf8').includes('exports.getBundledCliShimPath = exports.uninstallCli = exports.installCli = exports.getCliInstallStatus'))
+    throw Error('Unexpected desktop CLI exports')
+  fs.copyFileSync(__dirname+'/cli-install.cjs',cli)
+  require('./renderer.cjs')(res,replaceOnce)
+  edit(res+'/app/node_modules/@getpaseo/server/dist/server/server/config.js', [
+    ['input.persisted.daemon?.relay?.enabled ??\n        input.enabledFallback;', 'input.persisted.daemon?.relay?.enabled ?? false;']
+  ])
+}
+
+function assemble(inputs, runtimes, output, tmp) {
+  const converter = tmp+'/converter'
+  const app = tmp+'/Mavericks Paseo.app'
+  const res = app+'/Contents/Resources'
+  for (const dir of ['src', 'runtime/js'])
+    fs.cpSync(inputs+'/converter/'+dir, converter+'/'+dir, { recursive:true })
+  // spec: keep Paseo's bundle edits in retarget.py until the converter accepts
+  // a product plist transform on every build host.
+  edit(converter+'/src/convert.js', [
+    ["const plistChanges = retargetInfoPlist(path.join(destContents, 'Info.plist'), '10.9');",
+     'const plistChanges = [];'],
+    ['const webKitVersion = installedWebKitVersion();', 'const webKitVersion = null;'],
+    ['const healed = healTree(destResources);', 'const healed = [];']
+  ])
+  edit(converter+'/runtime/js/bootstrap.js', [
+    ['  Module._load(entry, null, true);', '  process.argv.splice(1, 1);\n  Module._load(entry, null, true);']
+  ])
+  function install(source, target) {
+    fs.accessSync(source, fs.constants.X_OK)
+    fs.mkdirSync(path.dirname(target), {recursive:true})
+    fs.copyFileSync(source, target)
+    fs.chmodSync(target, 0o755)
+  }
+  install(runtimes+'/node', converter+'/vendor/node')
+  install(runtimes+'/electron-webkit-host', converter+'/runtime/prebuilt/electron-webkit-host')
+  convert(converter, inputs+'/upstream/Paseo.app', app)
+  patch(res)
+  const modules = res+'/app/node_modules/'
+  for (const name of ['@esbuild/darwin-x64/bin/esbuild', 'esbuild/bin/esbuild'])
+    install(runtimes+'/esbuild', modules+name)
+  for (const name of ['pty.node', 'spawn-helper'])
+    install(runtimes+'/'+name, modules+'node-pty/prebuilds/darwin-x64/'+name)
+  for (const name of ['sherpa-onnx-darwin-x64/sherpa-onnx.node',
+                      'sherpa-onnx-darwin-x64/libonnxruntime.1.23.2.dylib',
+                      'sherpa-onnx-darwin-x64/libonnxruntime.dylib',
+                      'sherpa-onnx-darwin-x64/libsherpa-onnx-c-api.dylib',
+                      'sherpa-onnx-darwin-x64/libsherpa-onnx-cxx-api.dylib',
+                      '@msgpackr-extract/msgpackr-extract-darwin-x64/node.napi.glibc.node'])
+    fs.unlinkSync(modules+name)
+  install(__dirname+'/paseo', res+'/bin/paseo')
+  fs.copyFileSync(inputs+'/converter/LICENSE', res+'/LICENSE.Electron-Converter')
+  fs.copyFileSync(inputs+'/upstream/Paseo.app/Contents/Resources/LICENSES.chromium.html',
+                  res+'/LICENSES.chromium.html')
+  const plist = app+'/Contents/Info.plist'
+  const manifestFile = res+'/conversion-manifest.json'
+  const manifest = JSON.parse(fs.readFileSync(manifestFile))
+  manifest.infoPlistChanges = JSON.parse(execFileSync('python3',
+    ['-I', __dirname+'/retarget.py', plist], {encoding:'utf8'}))
+  delete manifest.convertedAt
+  manifest.source = 'Paseo.app'
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2)+'\n')
+  fs.renameSync(app, output)
+}
+
+if (require.main === module) {
+  const [inputs, runtimes, output] = process.argv.slice(2).map(file => path.resolve(file))
+  if (!output.endsWith('.app')) throw Error('Expected an .app output')
+  if (fs.lstatSync(output, {throwIfNoEntry:false})) throw Error('Output exists: '+output)
+  const tmp = fs.mkdtempSync(path.dirname(output)+'/.convert-')
+  try { assemble(inputs, runtimes, output, tmp) }
+  finally { fs.rmSync(tmp, {recursive:true, force:true}) }
+}
+module.exports = { replaceOnce }

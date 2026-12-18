@@ -1,0 +1,14 @@
+#!/bin/sh
+# platform: host-agnostic
+set -eu
+script=$0
+while [ -L "$script" ]; do
+  target=$(readlink "$script")
+  case "$target" in
+    /*) script=$target ;;
+    *) script=$(dirname "$script")/$target ;;
+  esac
+done
+resources=$(CDPATH= cd "$(dirname "$script")/.." && pwd)
+export PASEO_NODE_ENV=production PASEO_CLI="$resources/bin/paseo"
+exec "$resources/node" "$resources/app.asar/node_modules/@getpaseo/cli/bin/paseo" "$@"
