@@ -36,10 +36,12 @@ jobs:
       - uses: Mavergreen/mavericks-vm@v1
         with:
           image-key: ${{ secrets.MAVERICKS_VM_KEY }}
+          aqua-session: 'true'
           copyback: 'false'
           cache-after-prepare: 'false'
           envs: PASEO_EXPECT_VERSION
           run: |
+            sh tests/fixtures/guest-firewall.sh --disposable-aqua-guest || exit 1
             sh tests/qualify-stock.sh --disposable-stock-guest || exit 1
       - name: Fetch the pinned guest-only WebKit frameworks after stock rejection
         env:
@@ -54,3 +56,8 @@ jobs:
           export PASEO_EXPECT_VERSION=0.21.5-mavericks.1
           sh tests/qualify-installed.sh --disposable-provisioned-guest || exit 1
           sh tests/qualify-daemon.sh --disposable-provisioned-guest || exit 1
+      - name: Check the installed desktop and its daemon in Aqua
+        shell: mavericks {0}
+        timeout-minutes: 6
+        run: |
+          /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest || exit 1
