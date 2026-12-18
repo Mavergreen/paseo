@@ -4,7 +4,7 @@ on:
     branches: [qualify-mavericks]
 permissions: { contents: read }
 jobs:
-  stock:
+  on-mavericks:
     if: github.repository == 'Mavergreen/paseo' && github.ref == 'refs/heads/qualify-mavericks'
     runs-on: ubuntu-latest
     timeout-minutes: 90
