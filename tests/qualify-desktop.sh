@@ -1,8 +1,10 @@
 #!/bin/sh
 # platform: macOS-only -- disposable guest Aqua session only
 set -eu
-[ "${1:-}" = --disposable-aqua-guest ] || exit 77
-test -f PUBLISH_HOLD
+sh tests/fixtures/check-guest-mode.sh --disposable-aqua-guest "${1:-}" || exit $?
+if [ "$1" = --disposable-release-guest ]; then
+  case "${2:-default}" in default|standalone) ;; *) exit 77 ;; esac
+fi
 test -f /private/tmp/paseo-stock-passed
 test "$(sw_vers -productVersion)" = 10.9.5
 test "$(id -un)" = vagrant
@@ -10,6 +12,16 @@ test "$(launchctl managername)" = Aqua
 sudo /sbin/pfctl -si | grep 'Status: Enabled'
 sudo /sbin/pfctl -sr | sudo cmp - /var/root/paseo-pf.rules
 app='/Applications/Mavericks Paseo.app/Contents'
+scenario=${2:-default}
+if [ "$scenario" = standalone ]; then
+  PASEO_EXPECT_VERSION=${3:?expected archive version}
+  archive=$(mktemp -d /private/tmp/standalone.XXXXXXXX)
+  tar -xzf "dist/paseo-${PASEO_EXPECT_VERSION:?}-macos-x86_64.tar.gz" -C "$archive"
+  app="$archive/paseo-$PASEO_EXPECT_VERSION/Mavericks Paseo.app/Contents"
+  test ! -e "$app/Resources/.paseo-managed"
+  test ! -L "$app/Resources/openssl35"
+  scenario=default
+fi
 res="$app/Resources"
 exe="$app/MacOS/Paseo"
 node="$res/node"
@@ -33,8 +45,7 @@ isolated() {
 ( isolated "$node" tests/fixtures/socket-probe.cjs ) || exit 1
 test ! -S "$socket"
 test ! -e "$home/data/paseo.pid"
-scenario=${2:-default}
-echo "Testing desktop lifecycle $scenario"
+echo "Testing desktop lifecycle ${2:-default}"
 pid=
 supervisor=
 worker=
@@ -241,4 +252,4 @@ if [ "$scenario" != default ]; then
   fi
 fi
 trap - EXIT
-echo "PASS desktop lifecycle $scenario"
+echo "PASS desktop lifecycle ${2:-default}"

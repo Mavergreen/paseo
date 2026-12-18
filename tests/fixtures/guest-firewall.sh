@@ -1,9 +1,8 @@
 #!/bin/sh
 # platform: macOS-only -- disposable mavericks-vm after Aqua login
 set -eu
-test "${1:-}" = --disposable-aqua-guest
+sh tests/fixtures/check-guest-mode.sh --disposable-aqua-guest "${1:-}" || exit $?
 test "$(sw_vers -productVersion)" = 10.9.5
-test -f PUBLISH_HOLD
 test "$(id -un)" = vagrant
 /usr/local/bin/guest-macosx-aqua --check
 set -- ${SSH_CONNECTION:?}
