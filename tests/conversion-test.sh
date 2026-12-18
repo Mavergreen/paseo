@@ -109,6 +109,9 @@ const agent = 'node_modules/@getpaseo/server/dist/server/server/agent/'
 const changed = new Set(['node_modules/node-pty/lib/unixTerminal.js',
   agent+'providers/claude/agent.js', agent+'providers/codex-app-server-agent.js',
   agent+'providers/cli-installation.js', agent+'provider-installation/provider-installations.js','dist/main.js', 'dist/features/auto-updater.js',
+  'node_modules/@getpaseo/cli/dist/index.js', 'dist/daemon/node-entrypoint-runner.js',
+  'node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js',
+  'node_modules/@getpaseo/server/dist/server/server/daemon-worker.js',
   'dist/daemon/runtime-paths.js', 'dist/daemon/daemon-manager.js', 'dist/integrations/cli-install/index.js',
   'node_modules/@getpaseo/server/dist/server/server/config.js'])
 for (const {path} of asar.walk(archive.header)) {

@@ -17,7 +17,9 @@ mavericks_add_updater_app(
   ALLOW_GENERIC
   VERSION "${PASEO_VERSION}"
   CONFIRM_TITLE "Mavericks Paseo updated"
-  CONFIRM_BODY "Reopen Mavericks Paseo to use the new version.")
+  POST_UPDATE_HELPER "/usr/local/mavergreen/paseo/libexec/reopen"
+  CONFIRM_BODY "Mavericks Paseo is ready to use.")
+target_sources(${MAVERICKS_UPDATER_TARGET} PRIVATE updater/handoff.m)
 
 set(inputs "${CMAKE_BINARY_DIR}/inputs")
 set(runtimes "${CMAKE_BINARY_DIR}/runtimes")
@@ -41,11 +43,14 @@ add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/EHWindow.m" "${CMAKE_BINARY_DIR}/
   COMMAND node build/host-window.cjs "${host}/EHWindow.m" "${CMAKE_BINARY_DIR}/EHWindow.m"
           "${host}/EHApp.m" "${CMAKE_BINARY_DIR}/EHApp.m"
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-  DEPENDS "${host}/EHApp.m" "${host}/EHWindow.m" build/host-window.cjs packaging/desktop.cjs VERBATIM)
+  DEPENDS "${host}/EHApp.m" "${host}/EHWindow.m" build/host-window.cjs build/update-host.inc packaging/desktop.cjs VERBATIM)
 add_executable(electron-webkit-host
   "${CMAKE_BINARY_DIR}/EHApp.m" "${host}/EHChannel.m" "${host}/EHProtocol.m"
   "${host}/EHWebKitVersion.m" "${CMAKE_BINARY_DIR}/EHWindow.m" "${CMAKE_BINARY_DIR}/main.m")
-target_include_directories(electron-webkit-host PRIVATE "${host}")
+target_compile_definitions(electron-webkit-host PRIVATE
+  PASEO_FAMILY_VERSION="${PASEO_VERSION}"
+  PASEO_UPDATER_PATH="/Library/Application Support/Mavergreen/${MAVERICKS_UPDATER_TARGET}.app")
+target_include_directories(electron-webkit-host PRIVATE "${host}" "${CMAKE_SOURCE_DIR}/build")
 set_target_properties(electron-webkit-host PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${runtimes}")
 target_compile_options(electron-webkit-host PRIVATE -fblocks -fno-objc-arc)
 foreach(framework Cocoa WebKit Security IOKit Carbon QuartzCore ApplicationServices CoreServices)
@@ -57,7 +62,7 @@ add_custom_target(paseo_runtimes ALL
           "NM=${CMAKE_NM}" "PASEO_SDK=${CMAKE_OSX_SYSROOT}" sh build/runtimes.sh build "${inputs}" "${runtimes}"
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" DEPENDS electron-webkit-host VERBATIM)
 add_custom_target(paseo_app ALL
-  COMMAND "${CMAKE_COMMAND}" -E env "SHIPYARD_SCRIPTS=${scripts}" node build/assemble.cjs "${inputs}" "${runtimes}" "${CMAKE_BINARY_DIR}"
+  COMMAND "${CMAKE_COMMAND}" -E env "SHIPYARD_SCRIPTS=${scripts}" "PASEO_VERSION=${PASEO_VERSION}" node build/assemble.cjs "${inputs}" "${runtimes}" "${CMAKE_BINARY_DIR}"
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" DEPENDS paseo_runtimes pty spawn-helper VERBATIM)
 add_test(NAME conversion_full COMMAND sh "${CMAKE_SOURCE_DIR}/tests/conversion-test.sh"
   "${inputs}" "${runtimes}" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
@@ -86,7 +91,6 @@ endif()
 add_test(NAME desktop_setup COMMAND sh "${CMAKE_SOURCE_DIR}/tests/test-desktop.sh"
   setup "${CMAKE_BINARY_DIR}/Mavericks Paseo.app" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME package COMMAND bats "${CMAKE_SOURCE_DIR}/tests/test_pkg.bats")
-set_tests_properties(package archive conversion_full PROPERTIES ENVIRONMENT "SHIPYARD_SCRIPTS=${scripts}")
 add_test(NAME updates COMMAND bats "${CMAKE_SOURCE_DIR}/tests/test_updates.bats")
 set_tests_properties(updates PROPERTIES ENVIRONMENT "PASEO_INPUTS=${inputs}")
 add_test(NAME renderer_updates COMMAND node "${CMAKE_SOURCE_DIR}/tests/desktop/update-renderer.cjs"
@@ -95,3 +99,8 @@ add_test(NAME navigation COMMAND sh "${CMAKE_SOURCE_DIR}/tests/navigation-test.s
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME assets COMMAND node "${CMAKE_SOURCE_DIR}/tests/desktop/assets.cjs")
 add_test(NAME prerequisites COMMAND bats "${CMAKE_SOURCE_DIR}/tests/test_hooks.bats")
+
+set_tests_properties(package archive prerequisites PROPERTIES ENVIRONMENT "SHIPYARD_SCRIPTS=${scripts}")
+set_tests_properties(conversion_full PROPERTIES ENVIRONMENT "SHIPYARD_SCRIPTS=${scripts};PASEO_VERSION=${PASEO_VERSION}")
+add_test(NAME launch_lease COMMAND node "${CMAKE_SOURCE_DIR}/tests/desktop/lease.cjs")
+add_test(NAME update_handoff COMMAND node "${CMAKE_SOURCE_DIR}/tests/desktop/prepare-update.cjs")
