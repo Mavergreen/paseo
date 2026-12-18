@@ -81,6 +81,8 @@ for pass in one two; do
   app="$dir/$pass.app"
   sh build/convert.sh "$inputs" "$runtimes" "$app"
   res="$app/Contents/Resources"
+  grep -Fq 'Modified by Mavergreen for Mavericks.' "$app/Contents/Info.plist"
+  grep -Fl 'Modified by Mavergreen for Mavericks.' "$res"/app-dist/_expo/static/js/web/*.js >/dev/null
   sh tests/lib/offline.sh "$(command -v node)" tests/desktop/quit.cjs "$res"
   cmp "$app/Contents/MacOS/Paseo" "$runtimes/electron-webkit-host"
   cmp "$res/node" "$runtimes/node"
@@ -91,6 +93,9 @@ for pass in one two; do
   done
   test -x "$res/app/node_modules/node-pty/prebuilds/darwin-x64/spawn-helper"
   test -x "$res/bin/paseo"
+  entry="$res/app/node_modules/@getpaseo/cli/bin/paseo"
+  head -1 "$entry" | grep -Fq '#!/usr/bin/env '
+  sed -n '2p' "$entry" | grep -Fq 'Modified by Mavergreen for Mavericks.'
   cmp packaging/assets.cjs "$res/app/dist/mavericks-assets.cjs"
   cmp packaging/cli-install.cjs "$res/app/dist/integrations/cli-install/index.js"
   grep -Fq 'protocol.handle(APP_SCHEME, require("./mavericks-assets.cjs")(appDistDir))' "$res/app/dist/main.js"
@@ -118,6 +123,7 @@ for (const {path} of asar.walk(archive.header)) {
   if (!path.endsWith('.js')) continue
   const differs = !asar.readFile(archive,path).equals(fs.readFileSync(res+'/app/'+path))
   assert.equal(differs, changed.has(path), path)
+  if (differs) assert.equal(fs.readFileSync(res+'/app/'+path,'utf8').split('Modified by Mavergreen for Mavericks.').length, 2, path)
 }
 asar.close(archive)
 const server = res+'/app/node_modules/@getpaseo/server/'

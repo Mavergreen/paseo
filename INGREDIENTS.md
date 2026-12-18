@@ -15,9 +15,47 @@
 Shipyard supplies the SDK and compatibility checks. The build also requires
 host Node and Python with the tarfile data filter. The target needs openssl35 and user-installed AquaWebKit.
 
-Keep the converter dedication, esbuild MIT notice, Go and x/sys notices,
-Node license and upstream plugin and native module notices with the payload.
-Collection and redistribution review are incomplete. Publication stays held.
+## Redistribution review for Paseo 0.21.5
+
+Publication stays held. From the converted app's `Contents/Resources`,
+`head -8 app.asar/node_modules/@getpaseo/server/LICENSE` identifies Apache
+2.0 and leaves third-party components under their own terms.
+`packaging/macos/notices.sh` collects licenses in `ThirdPartyNotices` and
+checks for the Electron, Chromium and two built-in plugin notices in place.
+
+Before publication, resolve these outstanding items.
+
+1. `cat app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md`
+   shows an all-rights-reserved notice linking to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance).
+   The SDK's `package.json` identifies version 0.3.326. Permission to
+   redistribute these SDK files is UNVERIFIED. Confirm applicable rights
+   or exclude the SDK and qualify the resulting build.
+2. `ls app.asar/node_modules/lazy-val` shows only `out` and `package.json`.
+   The manifest lists MIT and Vladimir Krivosheev for 1.0.5. Verify the
+   copyright notice. Complete the review of bundled web code, fonts,
+   retained sherpa-onnx JavaScript and other transitive components.
+
+For [Apache 2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0#redistribution),
+`sh tests/conversion-test.sh "$PASEO_INPUTS" "$runtimes"` checks change
+notices on patched app JavaScript, the CLI entry point, renderer and plist.
+
+### Supplemental license sources
+
+Recheck `packaging/macos/licenses` when updating the desktop ZIP.
+`grep -Eo '0\.16\.[0-9]+' app-dist/_expo/static/js/web/katex-*.js`
+returned 0.16.47. The other versions below come from the bundled
+`package.json` files. For npm releases with a source revision,
+`curl -fsSL https://registry.npmjs.org/NAME/VERSION` returned the
+`gitHead` used in each linked commit.
+
+- [KaTeX 0.16.47](https://github.com/KaTeX/KaTeX/blob/v0.16.47/LICENSE)
+- [@opencode-ai/sdk 1.14.46](https://github.com/anomalyco/opencode/blob/v1.14.46/LICENSE)
+  and [@opencode client, protocol and schema 2.0.10](https://github.com/anomalyco/opencode/blob/v2.0.10/LICENSE)
+- [@xterm/headless 6.1.0-beta.334](https://github.com/xtermjs/xterm.js/blob/08829c7eb6279dda2a9e86df901353a1a89858ca/LICENSE)
+  and [@xterm/addon-serialize 0.14.0](https://github.com/xtermjs/xterm.js/blob/f447274f430fd22513f6adbf9862d19524471c04/LICENSE)
+- [standardwebhooks 1.0.0](https://github.com/standard-webhooks/standard-webhooks/blob/929bf0c1928b188287eaf88d0a9f0a4e87df6499/libraries/LICENSE)
+- [msgpackr-extract Darwin x64 3.0.4](https://github.com/kriszyp/msgpackr-extract/blob/71def7bd969e5c88d2c918e0d81ee2ba3155d19c/LICENSE)
+- [cookie-signature 1.0.7, License section](https://github.com/visionmedia/node-cookie-signature/blob/432ea0c14fbdd8d24354820faff2c6f6d2426757/Readme.md#license)
 
 ## Versioning
 
@@ -51,6 +89,8 @@ Collection and redistribution review are incomplete. Publication stays held.
 
 Check the target receipt and WebKit framework because the external prerequisite has no Shipyard product identity. Retire this check if the family supports an equivalent target-volume prerequisite.
 
-The framework signature is provisional. Before registry paths were injected at packaging time, on one 10.9.5 machine,
-`ROOT='' sh packaging/macos/preinstall-hook.sh` exited 0. The stock VM and
-second installation are UNVERIFIED. No WebKit version floor is configured.
+In the [10.9.5 guest](https://github.com/Mavergreen/paseo/actions/runs/50326160303),
+`sh tests/qualify-stock.sh --disposable-stock-guest` passed the missing-WebKit
+refusal check and `sh tests/qualify-installed.sh --disposable-provisioned-guest`
+reported successful installation and same-version refusal after provisioning.
+No WebKit version floor is configured.

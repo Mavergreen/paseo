@@ -27,7 +27,7 @@ module.exports = function patchRenderer(res, replaceOnce) {
     ['if("checking"===s)return r(d[0]).i18n.t("desktop.updates.status.checking")',
      'if("idle"===s&&c)return c;if("checking"===s)return r(d[0]).i18n.t("desktop.updates.status.checking")']
   ]) text = replaceOnce(text,from,to)
-  const patched = Buffer.from(text)
+  const patched = Buffer.from('/* Modified by Mavergreen for Mavericks. */'+text)
   fs.writeFileSync(file,patched)
   fs.writeFileSync(file+'.gz',zlib.gzipSync(patched))
   fs.writeFileSync(file+'.br',zlib.brotliCompressSync(patched,{

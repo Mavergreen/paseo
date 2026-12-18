@@ -15,6 +15,12 @@ for file in notices/node24.txt notices/openssl35.txt go126/LICENSE node-pty/LICE
   mkdir -p "$inputs/${file%/*}"
   printf '%s\n' "$file" > "$inputs/$file"
 done
+for file in LICENSE.electron.txt LICENSES.chromium.html \
+    builtin-plugins/openrouter-host-usage-source/LICENSE builtin-plugins/worktree-include/LICENSE \
+    app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md; do
+  mkdir -p "$resources/$(dirname "$file")"
+  printf '%s\n' "$file" > "$resources/$file"
+done
 zip_fixture() {
   python3 -I - "$proxy/v1.zip" "$1" <<'PY'
 import sys, zipfile
@@ -38,7 +44,18 @@ ln -s "$tmp/saved" "$inputs/notices/node24.txt"
 refuse
 unlink "$inputs/notices/node24.txt"
 mv "$tmp/saved" "$inputs/notices/node24.txt"
+sdk="$resources/app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md"
+mv "$sdk" "$tmp/sdk"
+refuse
+mv "$tmp/sdk" "$sdk"
+mv "$resources/LICENSES.chromium.html" "$tmp/chromium"
+refuse
+mv "$tmp/chromium" "$resources/LICENSES.chromium.html"
 collect
+cmp "$sdk" "$dest/LICENSE.Claude-Agent-SDK"
+for name in KaTeX OpenCode xterm.js standardwebhooks msgpackr-extract cookie-signature; do
+  cmp "packaging/macos/licenses/$name" "$dest/LICENSE.$name"
+done
 cmp "$dest/LICENSE.Paseo" "$resources/app.asar/node_modules/@getpaseo/server/LICENSE"
 cmp "$dest/LICENSE.Node" "$inputs/notices/node24.txt"
 cmp "$dest/LICENSE.OpenSSL" "$inputs/notices/openssl35.txt"
