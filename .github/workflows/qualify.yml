@@ -1,0 +1,55 @@
+name: Held Mavericks qualification
+on:
+  push:
+    branches: [qualify-mavericks]
+permissions: { contents: read }
+jobs:
+  stock:
+    if: github.repository == 'Mavergreen/paseo' && github.ref == 'refs/heads/qualify-mavericks'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions: { contents: read, packages: write }
+    env:
+      PASEO_EXPECT_VERSION: 0.21.5-mavericks.1
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Require the held product and unchanged build inputs
+        run: |
+          test -f PUBLISH_HOLD
+          git diff --exit-code 42783afecf9908831a9c92917337813fef8d8888 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
+      - uses: Mavergreen/shipyard/.github/actions/install@v1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build unsigned artifacts for this guest only
+        run: |
+          export MAVERICKS_BUILD_ROOT="$RUNNER_TEMP/paseo-build"
+          sh build/check.sh "$PASEO_EXPECT_VERSION" build
+          sh build/check.sh "$PASEO_EXPECT_VERSION" package
+          mkdir dist
+          cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist/"{*.pkg,*.tar.gz} dist/
+          sha256sum dist/*
+          ssl=$(sed -n 's/^VERSION=//p' components/openssl35/version)
+          sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@${ssl:?}"
+      - uses: Mavergreen/mavericks-vm@v1
+        with:
+          image-key: ${{ secrets.MAVERICKS_VM_KEY }}
+          copyback: 'false'
+          cache-after-prepare: 'false'
+          envs: PASEO_EXPECT_VERSION
+          run: |
+            sh tests/qualify-stock.sh --disposable-stock-guest || exit 1
+      - name: Fetch the pinned guest-only WebKit frameworks after stock rejection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . tests/fixtures/aquawebkit.version
+          gh release download "$VERSION" -R Wowfunhappy/WebKit -p Aqua.WebKit.dmg -D deps
+          echo "$SHA256  deps/Aqua.WebKit.dmg" | sha256sum -c -
+      - name: Qualify first install and replacement guard in the same VM
+        shell: mavericks {0}
+        run: |
+          export PASEO_EXPECT_VERSION=0.21.5-mavericks.1
+          sh tests/qualify-installed.sh --disposable-provisioned-guest || exit 1
