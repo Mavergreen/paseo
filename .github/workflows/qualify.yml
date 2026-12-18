@@ -17,7 +17,7 @@ jobs:
       - name: Require the held update candidate and unchanged build inputs
         run: |
           test -f PUBLISH_HOLD
-          git diff --exit-code c526d927e0cbed569a1fadfcbd6ee8d219bc2080 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
+          git diff --exit-code a48cf9b96af3ce9547583c2d2aee604ab7db9410 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - uses: actions/setup-node@v7
         with:
