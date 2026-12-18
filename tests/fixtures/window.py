@@ -20,12 +20,13 @@ def rendered(window_id):
     width, height = bitmap.pixelsWide(), bitmap.pixelsHigh()
     # Exclude the title bar and edges. Count local contrast so that a
     # solid sidebar next to a blank page alone cannot pass the probe.
-    samples = edges = 0
-    for row in range(48):
+    samples = edges = detailed = 0
+    for row in range(96):
+        start = edges
         previous = None
-        for column in range(80):
-            x = width * (column + 4) // 88
-            y = height * (row + 8) // 60
+        for column in range(160):
+            x = width * (column + 8) // 176
+            y = height * (row + 16) // 120
             color = bitmap.colorAtX_y_(x, y)
             if color is None or color.alphaComponent() < 0.9:
                 previous = None
@@ -36,9 +37,11 @@ def rendered(window_id):
             if previous and max(abs(a - b) for a, b in zip(previous, pixel)) >= 0.10:
                 edges += 1
             previous = pixel
-    print("capture=%dx%d opaque_samples=%d/3840 horizontal_edges=%d" %
-          (width, height, samples, edges))
-    return samples >= 3000 and edges >= 100
+        if edges - start >= 4:
+            detailed += 1
+    print("capture=%dx%d opaque_samples=%d/15360 horizontal_edges=%d detailed_rows=%d" %
+          (width, height, samples, edges, detailed))
+    return samples >= 12000 and edges >= 100 and detailed >= 5
 
 
 def probe(pid):
