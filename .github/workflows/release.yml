@@ -89,7 +89,9 @@ jobs:
       - name: Package the tested app
         run: |
           sh build/check.sh "$VER" package
-          echo "DIST=$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist" >> "$GITHUB_ENV"
+          build_dir="$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64"
+          echo "BUILD_DIR=$build_dir" >> "$GITHUB_ENV"
+          echo "DIST=$build_dir/dist" >> "$GITHUB_ENV"
       - name: Record the declared state
         run: |
           sh "$SHIPYARD_SCRIPTS/release-notes.sh" --tag "$VER" --version "$VER" \
@@ -125,7 +127,7 @@ jobs:
         if: needs.version-check.outputs.publish == 'yes'
         with:
           name: guest-checks
-          path: ${{ env.DIST }}/../sparkle-check
+          path: ${{ env.BUILD_DIR }}/sparkle-check
           if-no-files-found: error
 
   on-mavericks:
