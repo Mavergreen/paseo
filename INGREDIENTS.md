@@ -87,10 +87,6 @@ returned 0.16.47. The other versions below come from the bundled
 
 - standalone-text:Mavericks?Paseo.app/Contents/Resources/app.asar/node_modules/@getpaseo/server/dist/server/server/agent/mavergreen-update.mjs: Recognize managed provider commands so Paseo cannot overwrite their installations. Remove when providers advertise update ownership.
 
-- hold: Pending qualification and redistribution review until the maintainer authorizes publication.
-
-- on-target:desktop: GUI, approvals and real upgrades need a disposable AquaWebKit desktop session before lifting the hold.
-
 ## External prerequisites
 
 Check the target receipt and WebKit framework because the external prerequisite has no Shipyard product identity. Retire this check if the family supports an equivalent target-volume prerequisite.
