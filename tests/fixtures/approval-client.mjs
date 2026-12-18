@@ -39,6 +39,9 @@ function init() {
 
 async function probe(client) {
   const server = client.getLastServerInfoMessage().serverId;
+  const { default: activity } = await import(pathToFileURL(dirname(process.execPath) +
+    "/app/dist/daemon/update-idle.cjs"));
+  const idle = () => activity.check({ desktopManaged: true, serverId: server, listen: socket }, () => null);
   assert.ok(server);
   let id, session, request;
   async function snapshot() {
@@ -110,6 +113,7 @@ async function probe(client) {
     const agent = await snapshot();
     assert.equal(agent.status, "running");
     assert.deepEqual(agent.pendingPermissions, []);
+    assert.equal(await idle(), false);
     return save({ server, id, session });
   }
 
@@ -127,6 +131,7 @@ async function probe(client) {
   }
   assert.ok(request);
   assert.equal(await pending(1), request);
+  assert.equal(await idle(), false);
   if (phase === "check") return;
   assert.equal(phase, "verify");
 
@@ -150,6 +155,7 @@ async function probe(client) {
   step = "cancel";
   await client.cancelAgent(id);
   await finished(2, "cancelled");
+  await until("update idle after cancellation", idle);
   assert.equal((await stream()).split("#3 ").length, 2);
 }
 

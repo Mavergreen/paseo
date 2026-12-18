@@ -24,7 +24,7 @@ SOURCE_DATE_EPOCH=$(sh "$SHIPYARD_SCRIPTS/source-date-epoch.sh")
 export SOURCE_DATE_EPOCH
 rebuild=$base-mavericks.2
 shipyard-cmake --preset x86_64 -DPASEO_VERSION="$rebuild"
-shipyard-cmake --build --preset x86_64 --target paseo-updater
+shipyard-cmake --build --preset x86_64 --target paseo-updater paseo_app
 sh build/check.sh "$rebuild" package
 cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist/paseo-$rebuild.pkg" "$out/"
 

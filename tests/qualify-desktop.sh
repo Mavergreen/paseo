@@ -156,6 +156,44 @@ case "$scenario" in
     guard -
     quit_gui keep
     ;;
+  upgrades)
+    settings set true
+    cp "$home/userData/desktop-settings.json" "$home/before"
+    cp "$home/data/config.json" "$home/config"
+    base=$(cat UPSTREAM_VERSION)
+    . tests/fixtures/next-paseo.version
+    for candidate in "$base-mavericks.2" "$VERSION-mavericks.1"; do
+      sudo -n installer -dumplog -pkg "dist/paseo-$candidate.pkg" -target / || exit 1
+      cmp "$home/before" "$home/userData/desktop-settings.json"
+      cmp "$home/config" "$home/data/config.json"
+      test "$(cat "$res/.paseo-managed")" = "$candidate"
+      test "$(cat /usr/local/mavergreen/paseo/.launch-ready)" = "$candidate"
+      test "$(/usr/libexec/PlistBuddy -c 'Print :version' /usr/local/mavergreen/paseo/mavergreen.plist)" = "$candidate"
+      settings check true
+      cli --version | grep -F "${candidate%-mavericks.*}"
+      identity=
+      launch
+      settings check true
+      quit_gui keep
+      cli daemon stop --home "$home/data"
+      stopped
+      echo "PASS idle upgrade and relaunch $candidate"
+      cp "$home/userData/desktop-settings.json" "$home/before"
+      cp "$home/data/config.json" "$home/config"
+    done
+    start=$(sudo -n stat -f %z /var/log/install.log)
+    if sudo -n installer -dumplog -pkg "dist/paseo-$base-mavericks.1.pkg" -target / >"$home/refusal" 2>&1; then
+      echo 'Unexpected downgrade'
+      exit 1
+    fi
+    sudo -n tail -c "+$((start + 1))" /var/log/install.log >>"$home/refusal"
+    grep -F 'Mavericks Paseo: requires a newer version' "$home/refusal"
+    test "$(cat "$res/.paseo-managed")" = "$VERSION-mavericks.1"
+    cli --version | grep -F "$VERSION"
+    trap - EXIT
+    echo 'PASS guarded downgrade refusal'
+    exit 0
+    ;;
   control|pending|external-true|external-false)
     choice=true
     approval init
