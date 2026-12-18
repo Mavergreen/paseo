@@ -30,12 +30,7 @@ jobs:
           sh build/check.sh "$PASEO_EXPECT_VERSION" package
           mkdir dist
           cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist/"{*.pkg,*.tar.gz} dist/
-          rebuild=$(cat UPSTREAM_VERSION)-mavericks.2
-          export SOURCE_DATE_EPOCH="$(sh "$SHIPYARD_SCRIPTS/source-date-epoch.sh")"
-          shipyard-cmake --preset x86_64 -DPASEO_VERSION="$rebuild"
-          shipyard-cmake --build --preset x86_64 --target paseo-updater
-          sh build/check.sh "$rebuild" package
-          cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist/paseo-$rebuild.pkg" dist/
+          sh tests/fixtures/build-upgrades.sh "$PWD/dist"
           sha256sum dist/*
           ssl=$(sed -n 's/^VERSION=//p' components/openssl35/version)
           sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@${ssl:?}"

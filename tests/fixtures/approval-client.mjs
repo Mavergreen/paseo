@@ -84,6 +84,23 @@ async function probe(client) {
   }
 
   if (phase === "blocked") {
+    step = "provider discovery";
+    const { entries } = await client.getProvidersSnapshot({ cwd });
+    const entry = entries.find(item => item.provider === provider);
+    assert.ok(entry, "Missing approval fixture");
+    console.log("Approval fixture discovery", entry.status, entry.enabled);
+    assert.equal(entry.enabled, true);
+    if (entry.status !== "ready") {
+      step = "provider refresh";
+      await client.refreshProvidersSnapshot({ cwd, providers: [provider] });
+      await until("provider ready", async () => {
+        const snapshot = await client.getProvidersSnapshot({ cwd });
+        const current = snapshot.entries.find(item => item.provider === provider);
+        if (current.status === "error" || current.status === "unavailable")
+          throw new Error(current.error || current.status);
+        return current.status === "ready";
+      });
+    }
     step = "agent creation";
     ({ id } = await client.createAgent({ provider, cwd, initialPrompt: "First fixture turn" }));
     const match = await until("first streamed chunk", async () =>
@@ -158,6 +175,9 @@ async function main() {
 main().then(() => console.log("PASS approval " + phase), error => {
   const line = error.stack?.match(/approval-client[.]mjs:([0-9]+)/)?.[1];
   console.error("Approval probe failed during", step, error.name, error.code, "line", line);
+  const message = String(error.message).split("\n")[0];
+  if (!/token|secret|authorization|bearer|password|api.?key|credential|:\/\//i.test(message))
+    console.error("Reason", message.replace(/[a-z0-9_=-]{24,}/ig, "[redacted]").slice(0, 240));
   if (error.name === "DaemonRpcError") console.error("RPC", error.requestType);
   if (error.name === "AssertionError") console.error("operator", error.operator);
   process.exitCode = 1;
