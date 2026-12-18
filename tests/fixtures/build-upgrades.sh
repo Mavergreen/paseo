@@ -15,7 +15,11 @@ if version(sys.argv[2]) <= version(sys.argv[1]):
     sys.exit('Refresh the newer upstream qualification input')
 PY
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/paseo-upgrades.XXXXXXXX")
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+  find "$work" -type d -exec chmod u+w {} +
+  rm -rf "$work"
+}
+trap cleanup EXIT
 SOURCE_DATE_EPOCH=$(sh "$SHIPYARD_SCRIPTS/source-date-epoch.sh")
 export SOURCE_DATE_EPOCH
 rebuild=$base-mavericks.2

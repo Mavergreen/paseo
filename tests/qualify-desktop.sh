@@ -102,7 +102,7 @@ launch() {
   cli --host "unix://$socket" ls -a --json >"$home/result.json"
   run_node -e 'const a=require("node:assert/strict"); const rows=require(process.argv[1]); a(Array.isArray(rows)); if(process.argv[2]==="default")a.deepEqual(rows,[])' "$home/result.json" "$scenario"
   window
-  if [ "$scenario" = persistence ] || [ "$scenario" = pending ]; then desktop_client present; fi
+  if [ "$scenario" != default ]; then desktop_client present; fi
   echo "PASS visible desktop window and responsive $owner daemon $supervisor"
 }
 stopped() {
@@ -131,7 +131,7 @@ quit_gui() {
   else
     sleep 2
     same_instance
-    if [ "$scenario" = persistence ] || [ "$scenario" = pending ]; then desktop_client absent; fi
+    desktop_client absent
     echo "PASS desktop quit left $owner worker $worker running"
   fi
 }
@@ -146,17 +146,6 @@ case "$scenario" in
     launch
     quit_gui stop
     ;;
-  external)
-    owner=external
-    cli daemon start --home "$home/data" --timeout 90
-    remember
-    for choice in false true; do
-      settings set "$choice"
-      launch
-      settings check "$choice"
-      quit_gui keep
-    done
-    ;;
   persistence)
     settings set true
     launch
@@ -167,13 +156,23 @@ case "$scenario" in
     guard -
     quit_gui keep
     ;;
-  control|pending)
-    settings set true
+  control|pending|external-true|external-false)
+    choice=true
     approval init
+    case "$scenario" in
+      external-*)
+        owner=external
+        choice=${scenario#external-}
+        cli daemon start --home "$home/data" --timeout 90
+        remember
+        ;;
+    esac
+    settings set "$choice"
     launch
+    settings check "$choice"
     approval blocked
     fixture=$(cat "$home/fixture.pid")
-    if [ "$scenario" = pending ]; then
+    if [ "$scenario" != control ]; then
       quit_gui keep
       launch
     fi
@@ -182,9 +181,11 @@ case "$scenario" in
     if [ "$scenario" = pending ]; then
       guard "$fixture"
       approval check
+    fi
+    if [ "$scenario" != control ]; then
       quit_gui keep
       launch
-      settings check true
+      settings check "$choice"
       approval check
     fi
     approval verify

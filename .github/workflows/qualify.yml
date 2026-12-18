@@ -59,10 +59,10 @@ jobs:
           sh tests/qualify-daemon.sh --disposable-provisioned-guest || exit 1
       - name: Check the installed desktop and its daemon in Aqua
         shell: mavericks {0}
-        timeout-minutes: 25
+        timeout-minutes: 45
         run: |
           failed=0
-          for scenario in default persistence external control pending; do
+          for scenario in default persistence control pending external-false external-true; do
             /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest "$scenario" || failed=1
           done
           test "$failed" = 0 || exit 1
