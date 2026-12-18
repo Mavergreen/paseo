@@ -66,7 +66,14 @@ window quit
 trap - EXIT
 limit=$(( $(date +%s) + 60 ))
 while kill -0 "$pid" 2>/dev/null || kill -0 "$supervisor" 2>/dev/null || test -S "$socket"; do
-  if [ "$(date +%s)" -ge "$limit" ]; then echo 'Desktop quit left a process or socket'; exit 1; fi
+  if [ "$(date +%s)" -ge "$limit" ]; then
+    echo 'Desktop quit left a process or socket'
+    ps -p "$pid,$supervisor" -o pid,ppid,state,comm || :
+    if test -S "$socket"; then echo 'Daemon socket remains'; fi
+    if test -f "$home/data/paseo.pid"; then echo 'Daemon lock remains'; fi
+    grep -Ei 'before.quit|quit|terminated|disconnect' "$home/desktop.log" | tail -10 | cut -c1-180 || :
+    exit 1
+  fi
   sleep 2
 done
 wait "$pid"
