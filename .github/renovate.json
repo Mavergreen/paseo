@@ -1,0 +1,145 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>Mavergreen/shipyard"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^UPSTREAM_VERSION$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
+      "depNameTemplate": "getpaseo/paseo",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/electron-converter/version$/"
+      ],
+      "matchStrings": [
+        "^DIGEST=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "Wowfunhappy/Electron-Converter",
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/Wowfunhappy/Electron-Converter",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/esbuild/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "evanw/esbuild",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/node-pty/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "node-pty",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/node-pty/version$/"
+      ],
+      "matchStrings": [
+        "\\nADDON_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "node-addon-api",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/clang22/version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
+      "depNameTemplate": "Mavergreen/clang-22",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/go126/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "Mavergreen/golang-126",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/node24/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "Mavergreen/nodejs-24",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^components/openssl35/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "Mavergreen/openssl-35",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchFileNames": [
+        "UPSTREAM_VERSION"
+      ],
+      "prBodyNotes": [
+        "Verify the Intel ZIP and update components/paseo/version with its SHA256. Recheck the desktop patches against the new release."
+      ]
+    },
+    {
+      "matchFileNames": [
+        "components/electron-converter/version",
+        "components/esbuild/version",
+        "components/node-pty/version"
+      ],
+      "prBodyNotes": [
+        "Verify and refresh the affected archive checksums. For esbuild, follow the golang.org/x/sys version in the new go.mod and refresh its pinned proxy files together. For the converter, review the host and navigation patches."
+      ]
+    },
+    {
+      "matchFileNames": [
+        "components/go126/version",
+        "components/node24/version",
+        "components/openssl35/version"
+      ],
+      "prBodyNotes": [
+        "Verify the new release assets against SHA256SUMS and refresh SUMS_SHA256 and all affected asset hashes. Go needs the native package and both cross archives."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 6,
+  "include": [
+    "/usr/local/mavergreen/shipyard/share/cmake/MavericksShipyard/mavericks-presets.json"
+  ],
+  "configurePresets": [
+    { "name": "x86_64", "inherits": "mavericks-x86_64" }
+  ],
+  "buildPresets": [
+    { "name": "x86_64", "configurePreset": "x86_64" }
+  ],
+  "testPresets": [
+    { "name": "x86_64", "configurePreset": "x86_64", "output": { "outputOnFailure": true } }
+  ]
+}
