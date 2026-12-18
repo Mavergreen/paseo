@@ -1,4 +1,4 @@
-'use strict'
+/* Modified by Mavergreen for Mavericks. */'use strict'
 const fs = require('node:fs')
 const path = require('node:path')
 

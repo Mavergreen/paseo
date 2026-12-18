@@ -20,8 +20,16 @@ Run `sh build/version.sh auto` for the current package version or
 The Linux build produces a standalone archive and derives the installer
 from it. The archive carries Intel OpenSSL libraries. The installer uses
 the Mavergreen openssl35 dependency and adds Sparkle. Both forms require
-AquaWebKit. Neither has passed installed runtime qualification. Keep testing in disposable accounts and offline VMs. Starting
-the real app may cause provider discovery to launch installed tools.
+[AquaWebKit](https://github.com/Wowfunhappy/WebKit). The installer refuses
+a stock Mavericks system without it. Starting the real app may cause
+provider discovery to launch installed tools.
+
+The [Mavericks qualification run](https://github.com/Mavergreen/paseo/actions/runs/50326160303)
+tested the standalone CLI and terminal, package installation, desktop
+window, managed daemon, quit and reconnect with a pending approval.
+It also tested package upgrades and downgrade refusal. These checks ran
+in an isolated guest with a simulated agent. Live providers, relay
+pairing and the full interactive Sparkle update remain unverified.
 
 - The product uses the upstream home and settings. A missing relay preference
   defaults to off. The app may still use an existing explicit opt-in.
@@ -50,8 +58,8 @@ the real app may cause provider discovery to launch installed tools.
   hosted browser views are disabled. Deep links with escaped or dotted path
   segments are unsupported. WebKit navigation and bridge timing are UNVERIFIED.
 - Local Sherpa voice and native msgpackr acceleration are omitted. Terminal
-  support requires the rebuilt node-pty addon and helper. Runtime behavior
-  on the target is UNVERIFIED.
+  support requires the rebuilt node-pty addon and helper. The standalone terminal passed
+  an offline PTY round trip on Mavericks.
 - For recognized Mavergreen Claude Code, Codex and Pi installations, the
   converted server directs users to the family release page and suppresses
   direct updates. Compound commands and ambiguous overrides require manual
@@ -65,7 +73,7 @@ the real app may cause provider discovery to launch installed tools.
    `sh tests/test-lifecycle.sh` for offline fixtures.
 2. Run `bats tests/test_hooks.bats tests/test_pkg.bats tests/test_updates.bats` on Linux or macOS. The
    generated script test needs a Shipyard with the Paseo registry row and
-   `--preflight-hook`. Keep installer acceptance blocked until both ship.
+   `--preflight-hook`.
 3. The default builder is x86_64 Linux. Use Shipyard with the Paseo registry,
    app dependency and preflight changes, Node 24, Python with PyYAML and tarfile's data filter, Bats,
    OpenSSL CLI and a host C compiler. On Ubuntu, install python3-seccomp
@@ -85,4 +93,4 @@ the real app may cause provider discovery to launch installed tools.
 
 Before distribution, qualify the host, CLI, certificate handling, navigation,
 voice controls, approvals and reconnect, provider integrations, relay, and live
-upgrades. Complete license review and qualify the standalone archive before lifting the hold.
+upgrades. Complete the [redistribution review](INGREDIENTS.md) before lifting the hold.

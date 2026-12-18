@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto')
 // Replace the whole module so importing it cannot initialize electron-updater.
 const app = process.env.PASEO_UPDATER_APP
 if (!app || !app.startsWith('/') || !app.endsWith('.app')) throw Error('Missing updater app path')
-const source = `'use strict'
+const source = `/* Modified by Mavergreen for Mavericks. */'use strict'
 const {execFile} = require('node:child_process')
 const updater = ${JSON.stringify(app)}
 

@@ -13,6 +13,9 @@ function replaceOnce(text, anchor, replacement) {
 function edit(file, changes) {
   let text = fs.readFileSync(file, 'utf8')
   for (const [from, to] of changes) text = replaceOnce(text, from, to)
+  const notice = '/* Modified by Mavergreen for Mavericks. */'
+  const offset = text.startsWith('#!') ? text.indexOf('\n') + 1 : 0
+  if (!text.startsWith(notice, offset)) text = text.slice(0, offset) + notice + text.slice(offset)
   fs.writeFileSync(file, text)
 }
 

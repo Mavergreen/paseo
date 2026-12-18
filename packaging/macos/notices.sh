@@ -2,13 +2,14 @@
 # platform: host-agnostic
 set -eu
 [ "$#" -eq 2 ] || { echo 'usage: notices.sh INPUTS RESOURCES_DIR' >&2; exit 2; }
-exec python3 -I - "$@" <<'PY'
+exec python3 -I - "$@" "$(dirname "$0")/licenses" <<'PY'
 from pathlib import Path
 import sys
 import zipfile
 
-inputs, resources = map(Path, sys.argv[1:])
+inputs, resources, licenses = map(Path, sys.argv[1:])
 sources = {
+    'Claude-Agent-SDK': resources / 'app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md',
     'Paseo': resources / 'app.asar/node_modules/@getpaseo/server/LICENSE',
     'Electron-Converter': inputs / 'converter/LICENSE',
     'Node': inputs / 'notices/node24.txt',
@@ -20,18 +21,29 @@ sources = {
     'xxhash': inputs / 'esbuild/internal/xxhash/LICENSE.txt',
 }
 
+for name in ('KaTeX', 'OpenCode', 'xterm.js', 'standardwebhooks', 'msgpackr-extract', 'cookie-signature'):
+    sources[name] = licenses / name
+
 def check(path):
     if path.is_symlink() or not path.is_file():
         sys.exit(f"Missing or unsafe notice source: {path}")
     for parent in path.parents:
-        if parent in (resources, inputs):
+        if parent in (resources, inputs, licenses):
             return
         if parent.is_symlink():
             sys.exit(f"Unexpected link in notice source: {parent}")
     sys.exit(f"Unexpected notice source: {path}")
 
-if any(p.is_symlink() or not p.is_dir() for p in (resources, inputs)):
+if any(p.is_symlink() or not p.is_dir() for p in (resources, inputs, licenses)):
     sys.exit("Expected real input and resource directories")
+# Retain these notices at the original locations in the desktop release.
+for relative in ('LICENSE.electron.txt', 'LICENSES.chromium.html',
+                 'builtin-plugins/openrouter-host-usage-source/LICENSE',
+                 'builtin-plugins/worktree-include/LICENSE'):
+    path = resources / relative
+    check(path)
+    if not path.stat().st_size:
+        sys.exit(f"Empty notice: {path}")
 for source in sources.values():
     check(source)
 texts = {name: source.read_bytes() for name, source in sources.items()}
@@ -60,6 +72,11 @@ host in place of Electron and omits local voice recognition.
 
 The accompanying files reproduce component licenses. Additional
 third-party notices appear in the bundled packages under app.asar
-and in the license files in Contents/Resources.
+and builtin-plugins, and in the license files in Contents/Resources.
+LICENSE.OpenCode covers @opencode-ai/sdk and @opencode/{client,protocol,schema}.
+LICENSE.xterm.js accompanies @xterm/headless and @xterm/addon-serialize.
+LICENSE.cookie-signature accompanies the server's nested copy.
+LICENSE.KaTeX accompanies the web app's KaTeX bundle.
+The Claude Agent SDK has separate terms. See LICENSE.Claude-Agent-SDK.
 """, encoding='utf-8')
 PY

@@ -24,5 +24,6 @@ if "ElectronAsarIntegrity" in info:
     del info["ElectronAsarIntegrity"]
     changes.append("removed ElectronAsarIntegrity")
 
-path.write_bytes(plistlib.dumps(info, sort_keys=False))
+path.write_bytes(plistlib.dumps(info, sort_keys=False).replace(
+    b'<plist ', b'<!-- Modified by Mavergreen for Mavericks. -->\n<plist ', 1))
 print(json.dumps(changes))
