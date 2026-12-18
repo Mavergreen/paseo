@@ -17,7 +17,7 @@ jobs:
       - name: Require the held update candidate and unchanged build inputs
         run: |
           test -f PUBLISH_HOLD
-          git diff --exit-code a48cf9b96af3ce9547583c2d2aee604ab7db9410 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
+          git diff --exit-code 54529008a1ccaa6d445bed693ae48c5828bf8f10 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - uses: actions/setup-node@v7
         with:
@@ -32,6 +32,9 @@ jobs:
           cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/dist/"{*.pkg,*.tar.gz} dist/
           sh tests/fixtures/build-upgrades.sh "$PWD/dist"
           sha256sum dist/*
+          version=$(cat UPSTREAM_VERSION)-mavericks.2
+          node tests/fixtures/signed-feed.cjs "dist/paseo-$version.pkg" "$version" guest-feeds
+          cp "$MAVERICKS_BUILD_ROOT/$(basename "$PWD")-x86_64/sparkle-check" guest-feeds/
           ssl=$(sed -n 's/^VERSION=//p' components/openssl35/version)
           sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@${ssl:?}"
       - uses: Mavergreen/mavericks-vm@v1
@@ -47,10 +50,7 @@ jobs:
       - name: Fetch the pinned guest-only WebKit frameworks after stock rejection
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          . tests/fixtures/aquawebkit.version
-          gh release download "$VERSION" -R Wowfunhappy/WebKit -p Aqua.WebKit.dmg -D deps
-          echo "$SHA256  deps/Aqua.WebKit.dmg" | sha256sum -c -
+        run: sh tests/fixtures/fetch-aquawebkit.sh
       - name: Qualify first install and replacement guard in the same VM
         shell: mavericks {0}
         run: |
@@ -61,6 +61,9 @@ jobs:
         shell: mavericks {0}
         timeout-minutes: 45
         run: |
+          version=$(cat UPSTREAM_VERSION)-mavericks.2
+          guest-feeds/sparkle-check guest-feeds/appcast.xml "dist/paseo-$version.pkg" "$version" guest-feeds/key.pub guest-feeds/wrong.pub || exit 1
+          /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest standalone "$PASEO_EXPECT_VERSION" || exit 1
           failed=0
           for scenario in default persistence control pending external-false external-true; do
             /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest "$scenario" || failed=1
