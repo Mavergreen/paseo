@@ -1,0 +1,58 @@
+name: pins-bot
+on:
+  push:
+    branches: ['renovate/**']
+    paths: [UPSTREAM_VERSION]
+
+permissions: {}
+
+jobs:
+  pins:
+    if: github.actor == 'renovate[bot]'
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      digest: ${{ steps.pin.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git diff --exit-code origin/main...HEAD -- . ':!UPSTREAM_VERSION' ':!components/paseo/version'
+          digest=$(python3 -I build/pin-paseo.py)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  push:
+    needs: pins
+    if: needs.pins.outputs.digest != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.PINS_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.PINS_BOT_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ steps.app.outputs.token }}
+      - name: Pin the Intel ZIP on the Renovate branch
+        env:
+          DIGEST: ${{ needs.pins.outputs.digest }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -eu
+          [[ $DIGEST =~ ^[0-9a-f]{64}$ ]]
+          blob=$(printf 'SHA256=%s\n' "$DIGEST" | git hash-object -w --stdin)
+          git update-index --cacheinfo "100644,$blob,components/paseo/version"
+          git -c user.name='mavergreen-pins-bot[bot]' \
+              -c user.email='342268518+mavergreen-pins-bot[bot]@users.noreply.github.com' \
+              commit -m "chore(pins): record the Paseo Intel ZIP release digest"
+          ref="refs/heads/$BRANCH"
+          git push --force-with-lease="$ref:$GITHUB_SHA" origin "HEAD:$ref"
