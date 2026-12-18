@@ -7,7 +7,7 @@ function acquire(version) {
   const fs = require('node:fs')
   const res = __dirname.slice(0, __dirname.lastIndexOf('/'))
   const marker = res+'/.paseo-managed'
-  const gate = '/usr/local/mavergreen/paseo/.launch-ready'
+  const gate = res+'/.launch-ready'
   const expected = version+'\n'
   const options = {bigint:true, throwIfNoEntry:false}
   const managed = fs.lstatSync(marker, options)

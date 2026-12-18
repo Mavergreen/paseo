@@ -38,7 +38,7 @@ setup() {
     ln -s missing "$ROOT/$path"
     run sh "$scripts/preinstall" /x.pkg / "$ROOT/"
     [ "$status" -ne 0 ]
-    [[ "$output" = *"already exists: $path"* ]] || false
+    [[ "$output" = *"already exists: $path"* ]] || { echo "$output"; false; }
     [ ! -e "$ROOT/unlinked" ]
     [ "$(readlink "$ROOT/$path")" = missing ]
     unlink "$ROOT/$path"
@@ -102,7 +102,7 @@ set -eu
 stage=${5#=}
 test -x "$stage/usr/local/mavergreen/paseo/libexec/reopen"
 grep -Fx dev.mavergreen.paseo.updater "$stage/usr/local/mavergreen/paseo/libexec/reopen"
-test ! -e "$stage/usr/local/mavergreen/paseo/.launch-ready"
+test ! -e "$stage/Applications/Mavericks Paseo.app/Contents/Resources/.launch-ready"
 test -x "$stage/Library/Application Support/Mavergreen/paseo-updater.app/Contents/MacOS/paseo-updater"
 grep -F -- '--background' "$stage/Library/LaunchAgents/dev.mavergreen.paseo-updatecheck.plist"
 exit 73

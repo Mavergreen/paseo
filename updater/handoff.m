@@ -17,7 +17,7 @@ static NSDate *deadline;
 static BOOL accepted;
 
 static BOOL idle(void) {
-    int fd = open("/usr/local/mavergreen/paseo/.launch-ready", O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    int fd = open([desktop stringByAppendingPathComponent:@"Contents/Resources/.launch-ready"].fileSystemRepresentation, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) return NO;
     BOOL ok = flock(fd, LOCK_EX | LOCK_NB) == 0;
     close(fd);

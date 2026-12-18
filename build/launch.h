@@ -14,7 +14,7 @@ static BOOL paseoAcquireLaunch(NSString *resources) {
         return (lstat(ssl.fileSystemRepresentation, &info) == 0 && S_ISDIR(info.st_mode)) ||
                (lstat(build.fileSystemRepresentation, &info) == 0 && S_ISREG(info.st_mode));
     }
-    const char *path = "/usr/local/mavergreen/paseo/.launch-ready";
+    const char *path = [resources stringByAppendingPathComponent:@".launch-ready"].fileSystemRepresentation;
     const char version[] = PASEO_FAMILY_VERSION "\n";
     char observed[sizeof version];
     int fd = open(path, O_RDONLY | O_NOFOLLOW | O_SHLOCK | O_NONBLOCK | O_CLOEXEC);

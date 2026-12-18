@@ -16,7 +16,7 @@ resources = app + '/Contents/Resources'
 prefix = 'usr/local/mavergreen/paseo'
 command = 'usr/local/mavergreen/bin/paseo'
 agent = 'Library/LaunchAgents/' + label + '.plist'
-ready = prefix + '/.launch-ready'
+ready = resources + '/.launch-ready'
 identifier = 'dev.mavergreen.paseo'
 
 
@@ -36,7 +36,7 @@ def trusted(path, kind=stat.S_ISREG, optional=False):
             return None
         raise
     require(kind(info.st_mode) and info.st_uid == owner, 'unexpected owner or type: ' + path)
-    if kind != stat.S_ISLNK:
+    if not stat.S_ISLNK(info.st_mode):
         shared = (path, info.st_gid) in [('Applications', 80), ('usr/local', 0), ('usr/local/bin', 0)]
         require(not info.st_mode & (0o002 if shared else 0o022), 'writable path: ' + path)
     if kind != stat.S_ISDIR:
@@ -72,8 +72,6 @@ if phase != 'postinstall' and not trusted(prefix, stat.S_ISDIR, True):
 
 trusted(prefix, stat.S_ISDIR)
 expected = ['bin', 'libexec', 'mavergreen.plist']
-if phase != 'postinstall':
-    expected.append('.launch-ready')
 require(sorted(os.listdir(prefix)) == sorted(expected), 'incomplete or unknown package contents')
 manifest = plist(prefix + '/mavergreen.plist')
 require(manifest['identifier'] == identifier and manifest['product'] == 'paseo'

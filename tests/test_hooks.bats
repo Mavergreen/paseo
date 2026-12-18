@@ -68,7 +68,7 @@ managed() {
   res="$app/Contents/Resources"
   up="$ROOT/Library/Application Support/Mavergreen/paseo-updater.app"
   agent="$ROOT/Library/LaunchAgents/dev.mavergreen.paseo-updatecheck.plist"
-  lease="$prefix/.launch-ready"
+  lease="$res/.launch-ready"
   mkdir -p "$res/app.asar" "$res/runtime"
   ln -s app.asar "$res/app"
   touch "$res/runtime/bootstrap.js"
