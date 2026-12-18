@@ -21,11 +21,17 @@ module.exports = async (res, cli) => {
   const stops=[], dialogs=[]
   const launches=[]
   const context={
+    readDesktopManagedLocalCredential:()=>null,
+    require:name=>{
+      if (name==="./update-idle.cjs") return {check:async()=>true}
+      assert.equal(name,"./prepare-update.cjs")
+      return ()=>()=>{}
+    },
     process:processStub,runtime_paths_js_1:runtime,index_js_1:cli,
     desktop_settings_electron_js_1:{getDesktopSettingsStore:()=>({get:async()=>({daemon:{manageBuiltInDaemon:managed}})})},
     resolveDesktopDaemonStatus:async()=>current,resolveDesktopAppVersion:()=> '1.0.0',
     logDesktopDaemonLifecycle:()=>{},getPaseoHome:()=>process.env.HOME+'/.paseo',
-    electron_1:{dialog:{showMessageBox:async options=>{
+    electron_1:{app:{on(){}},dialog:{showMessageBox:async options=>{
       dialogs.push(options)
       afterDialog()
       return {response:decision}
@@ -95,6 +101,47 @@ module.exports = async (res, cli) => {
   assert.equal(launch.env.PASEO_CLI,res+'/bin/paseo')
   assert.equal(launch.args[1],res+'/app.asar/dist/daemon/node-entrypoint-runner.js')
   assert.equal(launch.args[3],res+'/app.asar/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js')
+
+  const events=[]
+  const channel=new (require('node:events').EventEmitter)()
+  const app=require(res+'/runtime/electron/app.js').createApp({channel})
+  let active=true, complete
+  channel.call = async (method,payload)=>{
+    assert.equal(payload.ticket,'fixture')
+    if(method==='app.updateValid') return true
+    assert.equal(method,'app.updateReply')
+    events.push(payload.allow?'approved':'deferred')
+    if(!payload.allow) complete()
+    return payload.allow
+  }
+  app.exit=code=>{assert.equal(code,0);events.push('exit');complete()}
+  const stopForUpdate=async options=>{
+    assert.equal(options.instance,running)
+    assert.equal(options.reason,'app_update')
+    assert.equal(options.keepTerminals,true)
+    events.push('stop')
+    current={status:'stopped'}
+  }
+  const fixture={
+    ...context, electron_1:{app,dialog:context.electron_1.dialog},
+    require:name=>name==='./update-idle.cjs'?{check:async()=>!active}:load(name),
+    stopCapturedDaemon:stopForUpdate
+  }
+  vm.runInNewContext(lifecycle+'\n'+keep+'\n'+start,fixture)
+  current=running
+  async function request(){
+    const done = new Promise(resolve=>{complete=resolve})
+    const limit=setTimeout(()=>assert.fail('update handoff timed out'),2000)
+    channel.emit('event:app.prepareUpdate',{ticket:'fixture'})
+    await done
+    clearTimeout(limit)
+    await new Promise(resolve=>setImmediate(resolve))
+  }
+  await request()
+  assert.deepEqual(events,['deferred'])
+  active=false
+  await request()
+  assert.deepEqual(events,['deferred','stop','approved','exit'])
 
   const reasons=manager.match(/const DESKTOP_DAEMON_STOP_REASON_VALUES[\s\S]*?function parseDesktopDaemonStopReason[\s\S]*?\n}/)[0]
   const stop=manager.match(/async function stopDesktopDaemon\([\s\S]*?\n}/)[0]

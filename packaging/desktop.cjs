@@ -34,13 +34,29 @@ function patch(res) {
     ['"app.asar.unpacked", "dist"', '"app.asar", "dist"']
   ])
   require('./sparkle.cjs')(res,edit)
+  require('./lease.cjs')(res,edit,process.env.PASEO_VERSION)
+  for (const file of ['prepare-update.cjs','update-idle.cjs'])
+    fs.copyFileSync(__dirname+'/'+file,res+'/app/dist/daemon/'+file)
   const stop = 'async function stopDesktopDaemon(reason = DEFAULT_DESKTOP_DAEMON_STOP_REASON, confirmedInstance) {'
   edit(res+'/app/dist/daemon/daemon-manager.js', [
     ['async function startDaemon() {', `let restartPending = false;
 const restartToken = Symbol("confirmed desktop restart");
+electron_1.app.on("mavericks-prepare-update", require("./prepare-update.cjs")({
+    status: resolveDesktopDaemonStatus,
+    idle: isIdleForUpdate,
+    settings: () => desktop_settings_electron_js_1.getDesktopSettingsStore().get(),
+    dialog: options => electron_1.dialog.showMessageBox(options),
+    valid: ticket => electron_1.app.mavericksUpdateValid(ticket),
+    reply: (ticket, allow) => electron_1.app.mavericksUpdateReply(ticket, allow),
+    stop: current => stopDesktopDaemon("app_update", undefined, current, restartToken),
+    exit: () => electron_1.app.exit(0)
+}));
+async function isIdleForUpdate(current) {
+    return require("./update-idle.cjs").check(current, readDesktopManagedLocalCredential);
+}
 async function startDaemon() {`],
     [stop, `async function stopDesktopDaemon(reason = DEFAULT_DESKTOP_DAEMON_STOP_REASON, confirmedInstance, approvedRestart, token) {
-    if (isReplacement(reason) && (!approvedRestart || reason !== "version_mismatch" || token !== restartToken)) throw Error("Updates cannot stop the running daemon without confirmation.");`],
+    if (isReplacement(reason) && (!approvedRestart || token !== restartToken)) throw Error("Updates cannot stop the running daemon without confirmation.");`],
     ['const launchedThisSession = Boolean(instance &&', `if (approvedRestart && (home !== approvedRestart.home ||
         instance?.desktopManaged !== true || instance.pid !== approvedRestart.pid ||
         instance.startedAt !== approvedRestart.startedAt ||
@@ -64,6 +80,11 @@ async function startDaemon() {`],
                     latest.startedAt !== current.startedAt || latest.home !== current.home ||
                     !(await desktop_settings_electron_js_1.getDesktopSettingsStore().get()).daemon.manageBuiltInDaemon)
                     return latest;
+                if (!await isIdleForUpdate(latest)) {
+                    await electron_1.dialog.showMessageBox({ type: "warning", buttons: ["OK"],
+                        message: "Paseo could not verify that the daemon is idle. Finish work and pending approvals before restarting." });
+                    return latest;
+                }
                 const result = await stopDesktopDaemon("version_mismatch", undefined, current, restartToken);
                 if (result.status !== "stopped") return result;
                 assertBuiltInDaemonManagementEnabled(await desktop_settings_electron_js_1.getDesktopSettingsStore().get());
@@ -101,7 +122,10 @@ function assemble(inputs, runtimes, output, tmp) {
   ])
   // Paseo cancels the first quit, drains its owned daemon and calls app.exit().
   edit(converter+'/runtime/js/electron/app.js', [
-    ["ctx.channel.on('event:app.beforeQuit', () => app.emit('before-quit', {}));",`let quitPending = false;
+    ["ctx.channel.on('event:app.beforeQuit', () => app.emit('before-quit', {}));",`ctx.channel.on('event:app.prepareUpdate', ({ticket}) => app.emit('mavericks-prepare-update', ticket));
+  app.mavericksUpdateValid = ticket => ctx.channel.call('app.updateValid', {ticket});
+  app.mavericksUpdateReply = (ticket, allow) => ctx.channel.call('app.updateReply', {ticket, allow});
+  let quitPending = false;
   function requestQuit() {
     if (quitPending) return;
     quitPending = true;

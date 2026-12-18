@@ -2,6 +2,13 @@
 const fs = require('node:fs')
 const { replaceOnce } = require('../packaging/desktop.cjs')
 function forwardArguments(source) {
+  source = replaceOnce(source, 'extern char **environ;', '#include "launch.h"\nextern char **environ;')
+  source = replaceOnce(source, 'NSString *resourcePath = [bundle resourcePath];',
+    `NSString *resourcePath = [bundle resourcePath];
+        if (!paseoAcquireLaunch(resourcePath)) {
+            NSLog(@"Mavericks Paseo installation is incomplete or changing.");
+            return 1;
+        }`)
   const patched = replaceOnce(source,
     'const char *spawnArgv[] = {[nodePath UTF8String], [bootstrapPath UTF8String], NULL};',
     `const char **spawnArgv = calloc((size_t)argc + 3, sizeof(*spawnArgv));

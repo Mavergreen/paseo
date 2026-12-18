@@ -165,7 +165,13 @@ const tagged = replaceOnce(app, '[[self windowForPayload:payload] loadURL:url];'
         window.loadId = [payload[@"loadId"] integerValue];
         [window loadURL:url];`)
 fs.writeFileSync(process.argv[3],out)
-const pending = replaceOnce(tagged, '    BOOL _quitting;', '    BOOL _quitting;\n    BOOL _paseoWaitingForQuit;')
+const update = replaceOnce(tagged, '- (void)applicationDidFinishLaunching:(NSNotification *)notification {',
+  fs.readFileSync(__dirname+'/update-host.inc','utf8')+`
+- (void)applicationDidFinishLaunching:(NSNotification *)notification {
+    [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(paseoPrepare:)
+        name:@"dev.mavergreen.paseo.prepareUpdate" object:nil
+        suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];`)
+const pending = replaceOnce(update, '    BOOL _quitting;', '    BOOL _quitting;\n    BOOL _paseoWaitingForQuit;\n    NSString *_paseoTicket;\n    NSRunningApplication *_paseoSender;\n    NSTimeInterval _paseoDeadline;')
 const deferred = replaceOnce(pending, `    [_channel emit:@"app.beforeQuit" payload:@{}];
     return NSTerminateNow;`, `    if (!_paseoWaitingForQuit) {
         _paseoWaitingForQuit = YES;
@@ -182,7 +188,9 @@ const completed = replaceOnce(deferred, `    _quitting = YES;
     _quitting = YES;
     if (_paseoWaitingForQuit) [NSApp replyToApplicationShouldTerminate:YES];
     else [NSApp terminate:nil];`)
-const cancellable = replaceOnce(completed, '    if ([method isEqualToString:@"app.quit"]) {', `    if ([method isEqualToString:@"app.cancelQuit"]) {
+const cancellable = replaceOnce(completed, '    if ([method isEqualToString:@"app.quit"]) {', `    if ([method isEqualToString:@"app.updateValid"]) return @([self paseoValid:payload[@"ticket"]]);
+    if ([method isEqualToString:@"app.updateReply"]) return @([self paseoReply:payload]);
+    if ([method isEqualToString:@"app.cancelQuit"]) {
         if (_paseoWaitingForQuit && !_quitting) {
             _paseoWaitingForQuit = NO;
             [NSApp replyToApplicationShouldTerminate:NO];

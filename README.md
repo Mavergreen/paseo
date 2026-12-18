@@ -36,10 +36,16 @@ the real app may cause provider discovery to launch installed tools.
   interrupt work and pending approvals. Restart Daemon requests terminal
   preservation. Older daemons may close terminals. Desktop leaves separately
   managed daemons alone during version checks.
-- The package still refuses replacement. Before enabling upgrades, test
-  daemon shutdown at install time and relaunch for both upstream changes
-  and package-only rebuilds. Verify current activity and approvals before
-  disruption, including when a check and installation are far apart.
+- Upgrade support is under qualification. A requested Sparkle install asks
+  the open desktop for confirmation. Keep Running cancels the handoff.
+  Desktop checks its managed daemon for work and pending approvals before
+  requesting a stop with terminal preservation. Separately started daemons
+  must be stopped by their owner. Direct package installs never ask a
+  running daemon to stop.
+- Packages require a newer family version and a managed installation that
+  supports launch locking. Legacy test builds and incomplete installations
+  cannot be upgraded in place. An interrupted installation can leave launches
+  disabled. Recovery and the complete Sparkle flow remain UNVERIFIED.
 - The host restricts privileged documents to local app routes. Popups and
   hosted browser views are disabled. Deep links with escaped or dotted path
   segments are unsupported. WebKit navigation and bridge timing are UNVERIFIED.

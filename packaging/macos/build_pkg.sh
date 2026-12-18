@@ -27,10 +27,18 @@ pty="$res/app/node_modules/node-pty/prebuilds/darwin-x64"
 MAVERICKS_ALLOW_ARCHS=x86_64 sh "$SHIPYARD/assert_binary_compatible.sh" \
   "$bundle/Contents/MacOS/Paseo" "$res/node" "$pty/pty.node" "$pty/spawn-helper" \
   "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" "$res/app/node_modules/esbuild/bin/esbuild"
-sh "$here/preflight.sh" > "$work/preflight"
+mkdir -p "$prefix/libexec"
+domain=$(sh "$SHIPYARD/product-name.sh" updater-bundle-id paseo)
+[ "$domain" = dev.mavergreen.paseo.updater ]
+sed "s/@PASEO_DOMAIN@/$domain/g" "$repo/updater/reopen.sh" > "$prefix/libexec/reopen"
+chmod 755 "$prefix/libexec/reopen"
+for phase in preflight preinstall postinstall; do
+  sh "$here/preflight.sh" "$phase" "$version" > "$work/$phase"
+done
 sh "$SHIPYARD/stage_product.sh" --stage "$stage" --product paseo --name 'Paseo for Mavericks' \
   --version "$version" --requires openssl35 --scripts-out "$work/scripts" \
-  --preflight-hook "$work/preflight" --updater-app "$updater"
+  --preflight-hook "$work/preflight" --preinstall-hook "$work/preinstall" \
+  --postinstall-hook "$work/postinstall" --updater-app "$updater"
 contents="$stage/$rel/Contents"
 exe=$(basename "$rel" .app)
 stevedore=$(sh "$SHIPYARD/fetch_stevedore.sh")
@@ -46,6 +54,9 @@ check_field SUFeedURL "$(sh "$SHIPYARD/product-name.sh" feed paseo)"
 check_field SUPublicEDKey "$(cat "$repo/updater/ed25519_key.pub")"
 check_field CFBundleShortVersionString "$version"
 check_field CFBundleVersion "$(comparison_key "$version")"
+module="$res/app.asar/mavericks-lease-$version.cjs"
+[ -f "$module" ] && [ ! -L "$module" ] || { echo "missing launch guard for $version" >&2; exit 1; }
+printf '%s\n' "$version" | cmp - "$res/.paseo-managed"
 [ -x "$contents/MacOS/$exe" ] && [ -x "$contents/Frameworks/Sparkle.framework/Sparkle" ] ||
   { echo "incomplete staged updater" >&2; exit 1; }
 MAVERICKS_ALLOW_ARCHS=x86_64 sh "$SHIPYARD/assert_binary_compatible.sh" "$contents/MacOS/$exe"

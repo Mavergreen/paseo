@@ -1,13 +1,6 @@
 # platform: macOS-only -- target volume receipt and framework
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
-for _path in 'Applications/Mavericks Paseo.app' usr/local/mavergreen/paseo usr/local/mavergreen/bin/paseo \
-    "${_updater:?}" "Library/LaunchAgents/${_agent:?}.plist"; do
-  if [ -e "$ROOT/$_path" ] || [ -L "$ROOT/$_path" ]; then
-    echo "Mavericks Paseo requires a first installation. Leaving $_path in place." >&2
-    exit 1
-  fi
-done
 _aqua_present() {
   pkgutil --volume "$ROOT/" --pkg-info Wowfunhappy.AquaWebKitFrameworks >/dev/null 2>&1 || return 1
   _base=$(cd -P "$ROOT/" && pwd -P) || return 1
