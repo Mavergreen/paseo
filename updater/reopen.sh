@@ -4,5 +4,5 @@ set -eu
 domain='@PASEO_DOMAIN@'
 expected=$(/usr/bin/defaults read "$domain" PaseoReopenVersion 2>/dev/null) || exit 0
 /usr/bin/defaults delete "$domain" PaseoReopenVersion
-[ "$expected" = "$(cat /usr/local/mavergreen/paseo/.launch-ready)" ] || exit 0
+[ "$expected" = "$(cat "/Applications/Mavericks Paseo.app/Contents/Resources/.launch-ready")" ] || exit 0
 exec /usr/bin/open '/Applications/Mavericks Paseo.app'

@@ -9,7 +9,7 @@ const version = '1.2.3-mavericks.4'
 const file = tmp+'/ready'
 const marker = tmp+'/.paseo-managed'
 const expected = version+'\n'
-const gate = '/usr/local/mavergreen/paseo/.launch-ready'
+const gate = tmp+'/.launch-ready'
 const shared = 0x10
 const exclusive = 0x20
 const native = process.platform === 'darwin'

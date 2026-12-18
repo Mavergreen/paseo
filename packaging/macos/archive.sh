@@ -20,6 +20,7 @@ cp -pRP "$app" "$root/Applications/Mavericks Paseo.app"
 for dir in "$root/Applications/Mavericks Paseo.app/Contents" "$res" "$res/bin"; do
   test -d "$dir" && test ! -L "$dir" || exit 1
 done
+test ! -e "$res/.launch-ready" && test ! -L "$res/.launch-ready" || exit 1
 test ! -e "$res/.paseo-managed" && test ! -L "$res/.paseo-managed" || exit 1
 test -f "$res/node" && test -x "$res/node" && test ! -L "$res/node" || exit 1
 if [ -f "$res/.paseo-build" ]; then unlink "$res/.paseo-build"; fi

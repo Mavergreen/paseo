@@ -167,7 +167,7 @@ case "$scenario" in
       cmp "$home/before" "$home/userData/desktop-settings.json"
       cmp "$home/config" "$home/data/config.json"
       test "$(cat "$res/.paseo-managed")" = "$candidate"
-      test "$(cat /usr/local/mavergreen/paseo/.launch-ready)" = "$candidate"
+      test "$(cat "$res/.launch-ready")" = "$candidate"
       test "$(/usr/libexec/PlistBuddy -c 'Print :version' /usr/local/mavergreen/paseo/mavergreen.plist)" = "$candidate"
       settings check true
       cli --version | grep -F "${candidate%-mavericks.*}"
