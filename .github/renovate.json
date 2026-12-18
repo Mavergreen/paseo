@@ -3,6 +3,9 @@
   "extends": [
     "github>Mavergreen/shipyard"
   ],
+  "gitIgnoredAuthors": [
+    "342268518+mavergreen-pins-bot[bot]@users.noreply.github.com"
+  ],
   "customManagers": [
     {
       "customType": "regex",
@@ -117,8 +120,11 @@
       "matchFileNames": [
         "UPSTREAM_VERSION"
       ],
+      "description": "A green desktop build can carry stale license notices for bundled dependencies. Review the ZIP inventory before merging.",
+      "automerge": false,
       "prBodyNotes": [
-        "Verify the Intel ZIP and update components/paseo/version with its SHA256. Recheck the desktop patches against the new release."
+        "Review the supplemental licenses in INGREDIENTS.md against the new desktop ZIP.",
+        "The pins bot refreshes the Intel ZIP digest in components/paseo/version. Recheck the desktop patches if the build fails."
       ]
     },
     {
