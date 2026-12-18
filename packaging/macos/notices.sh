@@ -1,0 +1,65 @@
+#!/bin/sh
+# platform: host-agnostic
+set -eu
+[ "$#" -eq 2 ] || { echo 'usage: notices.sh INPUTS RESOURCES_DIR' >&2; exit 2; }
+exec python3 -I - "$@" <<'PY'
+from pathlib import Path
+import sys
+import zipfile
+
+inputs, resources = map(Path, sys.argv[1:])
+sources = {
+    'Paseo': resources / 'app.asar/node_modules/@getpaseo/server/LICENSE',
+    'Electron-Converter': inputs / 'converter/LICENSE',
+    'Node': inputs / 'notices/node24.txt',
+    'OpenSSL': inputs / 'notices/openssl35.txt',
+    'Go': inputs / 'go126/LICENSE',
+    'node-pty': inputs / 'node-pty/LICENSE',
+    'node-addon-api': inputs / 'node-addon-api/LICENSE.md',
+    'esbuild': inputs / 'esbuild/LICENSE.md',
+    'xxhash': inputs / 'esbuild/internal/xxhash/LICENSE.txt',
+}
+
+def check(path):
+    if path.is_symlink() or not path.is_file():
+        sys.exit(f"Missing or unsafe notice source: {path}")
+    for parent in path.parents:
+        if parent in (resources, inputs):
+            return
+        if parent.is_symlink():
+            sys.exit(f"Unexpected link in notice source: {parent}")
+    sys.exit(f"Unexpected notice source: {path}")
+
+if any(p.is_symlink() or not p.is_dir() for p in (resources, inputs)):
+    sys.exit("Expected real input and resource directories")
+for source in sources.values():
+    check(source)
+texts = {name: source.read_bytes() for name, source in sources.items()}
+archives = list((inputs / 'goproxy/golang.org/x/sys/@v').glob('*.zip'))
+if len(archives) != 1:
+    sys.exit("Expected one pinned golang.org/x/sys archive")
+archive = archives[0]
+check(archive)
+with zipfile.ZipFile(archive) as z:
+    member = f"golang.org/x/sys@{archive.stem}/LICENSE"
+    if z.namelist().count(member) != 1:
+        sys.exit(f"Expected one {member}")
+    texts['golang-x-sys'] = z.read(member)
+for name, data in texts.items():
+    if not data.strip():
+        sys.exit(f"Empty license for {name}")
+
+dest = resources / 'ThirdPartyNotices'
+dest.mkdir()
+for name, data in texts.items():
+    (dest / ('LICENSE.' + name)).write_bytes(data)
+(dest / 'NOTICE.txt').write_text("""Mavergreen adapted Paseo for Mac OS X Mavericks.
+This community port changes the desktop host, navigation, daemon and
+provider update handling, and terminal integration. It uses a WebKit
+host in place of Electron and omits local voice recognition.
+
+The accompanying files reproduce component licenses. Additional
+third-party notices appear in the bundled packages under app.asar
+and in the license files in Contents/Resources.
+""", encoding='utf-8')
+PY

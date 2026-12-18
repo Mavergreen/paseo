@@ -1,0 +1,3 @@
+#!/bin/sh
+# platform: macOS-only -- resolve the packaged executable independently of PATH
+exec "/Applications/Mavericks Paseo.app/Contents/Resources/bin/paseo" "$@"
