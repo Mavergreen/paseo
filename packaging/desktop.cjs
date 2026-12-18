@@ -159,12 +159,7 @@ function assemble(inputs, runtimes, output, tmp) {
     install(runtimes+'/esbuild', modules+name)
   for (const name of ['pty.node', 'spawn-helper'])
     install(runtimes+'/'+name, modules+'node-pty/prebuilds/darwin-x64/'+name)
-  for (const name of ['sherpa-onnx-darwin-x64/sherpa-onnx.node',
-                      'sherpa-onnx-darwin-x64/libonnxruntime.1.23.2.dylib',
-                      'sherpa-onnx-darwin-x64/libonnxruntime.dylib',
-                      'sherpa-onnx-darwin-x64/libsherpa-onnx-c-api.dylib',
-                      'sherpa-onnx-darwin-x64/libsherpa-onnx-cxx-api.dylib',
-                      '@msgpackr-extract/msgpackr-extract-darwin-x64/node.napi.glibc.node'])
+  for (const name of ['@msgpackr-extract/msgpackr-extract-darwin-x64/node.napi.glibc.node'])
     fs.unlinkSync(modules+name)
   install(__dirname+'/paseo', res+'/bin/paseo')
   fs.copyFileSync(inputs+'/converter/LICENSE', res+'/LICENSE.Electron-Converter')

@@ -60,6 +60,8 @@ function convert(converter, source, output) {
     const modules = archive.header.files.node_modules.files
     delete modules['electron-updater']
     delete modules['lazy-val']
+    delete modules['sherpa-onnx-node']
+    delete modules['sherpa-onnx-darwin-x64']
     return archive
   }
   const { readInfoPlist } = require(path.join(converter, 'src/analyze.js'))

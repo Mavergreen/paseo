@@ -23,19 +23,24 @@ Publication stays held. From the converted app's `Contents/Resources`,
 `packaging/macos/notices.sh` collects licenses in `ThirdPartyNotices` and
 checks for the Electron, Chromium and two built-in plugin notices in place.
 
-Before publication, resolve these outstanding items.
+Before publication, resolve this outstanding item:
 
 1. `cat app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md`
    shows an all-rights-reserved notice linking to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance).
    The SDK's `package.json` identifies version 0.3.326. Permission to
    redistribute these SDK files is UNVERIFIED. Confirm applicable rights
    or exclude the SDK and qualify the resulting build.
-2. Complete the review of bundled web code, retained sherpa-onnx
-   JavaScript and other transitive components.
 
-The conversion omits electron-updater and lazy-val. In the original converted
-app directory, `rg -l --no-ignore 'lazy-val' -g package.json` returned only
-those two packages. Sparkle replaces the desktop updater.
+The conversion omits `electron-updater`, `lazy-val`, `sherpa-onnx-node` and
+`sherpa-onnx-darwin-x64`. In the original converted app directory,
+`rg -l --no-ignore 'lazy-val' -g package.json` returned only `electron-updater`
+and `lazy-val`; Sparkle replaces the desktop updater and local Sherpa voice is
+disabled. Scanning all remaining `package.json` files in `app.asar/node_modules`
+found only standard permissive licenses alongside the Claude Agent SDK above,
+with supplemental notices added in `ThirdPartyNotices` for packages lacking a
+bundled license file. `app-dist` retains its inline `@license`/`/*!` banners
+(plus KaTeX and KaTeX-fonts notices in `ThirdPartyNotices`), and
+`builtin-plugins` is copied unchanged with its bundled license files verified.
 
 For [Apache 2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0#redistribution),
 `sh tests/conversion-test.sh "$PASEO_INPUTS" "$runtimes"` checks change
@@ -93,7 +98,7 @@ returned 0.16.47. The other versions below come from the bundled
 
 Check the target receipt and WebKit framework because the external prerequisite has no Shipyard product identity. Retire this check if the family supports an equivalent target-volume prerequisite.
 
-In the [10.9.5 guest](https://github.com/Mavergreen/paseo/actions/runs/50326160303),
+In the [10.9.5 guest](https://github.com/Mavergreen/paseo/actions/runs/50341551190),
 `sh tests/qualify-stock.sh --disposable-stock-guest` passed the missing-WebKit
 refusal check and `sh tests/qualify-installed.sh --disposable-provisioned-guest`
 reported successful installation and same-version refusal after provisioning.

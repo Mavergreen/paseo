@@ -24,7 +24,7 @@ the Mavergreen openssl35 dependency and adds Sparkle. Both forms require
 a stock Mavericks system without it. Starting the real app may cause
 provider discovery to launch installed tools.
 
-The [Mavericks qualification run](https://github.com/Mavergreen/paseo/actions/runs/50326160303)
+The [Mavericks qualification run](https://github.com/Mavergreen/paseo/actions/runs/50341551190)
 tested the standalone CLI and terminal, package installation, desktop
 window, managed daemon, quit and reconnect with a pending approval.
 It also tested package upgrades and downgrade refusal. These checks ran
