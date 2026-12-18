@@ -43,7 +43,7 @@ if sudo installer -dumplog -pkg "$pkg" -target / >"$log" 2>&1; then
   exit 1
 fi
 sudo tail -c "+$((start + 1))" /var/log/install.log >>"$log"
-grep -F './preinstall: Mavericks Paseo requires a first installation' "$log" || { tail -40 "$log"; exit 1; }
+grep -F './preinstall: Mavericks Paseo: requires a newer version' "$log" || { tail -40 "$log"; exit 1; }
 shasum -a 256 -c "$record"
 sh tests/smoke-mavericks.sh || exit 1
 echo 'PASS installation and guarded same-version refusal'

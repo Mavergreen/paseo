@@ -14,10 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - name: Require the held quit-fix candidate and unchanged build inputs
+      - name: Require the held update candidate and unchanged build inputs
         run: |
           test -f PUBLISH_HOLD
-          git diff --exit-code 6d7f5db2b038714f86a6ee4059f8720b6b46fdec HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
+          git diff --exit-code c526d927e0cbed569a1fadfcbd6ee8d219bc2080 HEAD -- . ':!tests/**' ':!.github/workflows/qualify.yml'
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - uses: actions/setup-node@v7
         with:
@@ -66,3 +66,8 @@ jobs:
             /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest "$scenario" || failed=1
           done
           test "$failed" = 0 || exit 1
+      - name: Upgrade the idle installation and reject a downgrade
+        shell: mavericks {0}
+        timeout-minutes: 15
+        run: |
+          /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-aqua-guest upgrades || exit 1

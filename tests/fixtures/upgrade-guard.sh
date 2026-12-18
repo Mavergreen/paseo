@@ -103,7 +103,9 @@ for pkg in "$same" "$newer" "$upstream"; do
     exit 1
   fi
   sudo -n tail -c "+$((start + 1))" /var/log/install.log >>"$work/install"
-  grep -F './preinstall: Mavericks Paseo requires a first installation. Leaving Applications/Mavericks Paseo.app in place.' "$work/install" >/dev/null
+  reason='Mavericks Paseo is in use.'
+  if [ "$pkg" = "$same" ]; then reason='Mavericks Paseo: requires a newer version'; fi
+  grep -F "./preinstall: $reason" "$work/install" >/dev/null
   snapshot "$@" >"$work/after"
   cmp "$work/before" "$work/after"
   echo "PASS refusal of $pkg preserved installation, state and processes $gui $worker $fixture"
