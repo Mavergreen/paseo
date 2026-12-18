@@ -121,35 +121,58 @@ jobs:
           path: ${{ env.DIST }}/*
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v7
+        if: needs.version-check.outputs.publish == 'yes'
+        with:
+          name: guest-checks
+          path: ${{ env.DIST }}/../sparkle-check
+          if-no-files-found: error
+
   on-mavericks:
     needs: [version-check, build]
     if: needs.version-check.outputs.publish == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions: { contents: read, packages: write }
+    env:
+      PASEO_EXPECT_VERSION: ${{ needs.version-check.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - uses: actions/download-artifact@v8
         with: { name: paseo, path: dist }
+      - uses: actions/download-artifact@v8
+        with: { name: guest-checks, path: guest-checks }
       - name: Fetch the runtime dependency closure
         run: |
           ssl=$(sed -n 's/^VERSION=//p' components/openssl35/version)
           test -n "$ssl"
           sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@$ssl"
           cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
+          chmod +x guest-checks/sparkle-check
       - uses: Mavergreen/mavericks-vm@v1
-        env:
-          PASEO_EXPECT_VERSION: ${{ needs.version-check.outputs.version }}
         with:
           image-key: ${{ secrets.MAVERICKS_VM_KEY }}
+          aqua-session: 'true'
+          copyback: 'false'
+          cache-after-prepare: 'false'
           envs: PASEO_EXPECT_VERSION
           run: |
-            set -eu
-            sh deps/install.sh || exit 1
-            sudo installer -pkg "dist/paseo-$PASEO_EXPECT_VERSION.pkg" -target / || exit 1
-            sh tests/smoke-mavericks.sh || exit 1
+            sh tests/fixtures/guest-firewall.sh --disposable-release-guest || exit 1
+            sh tests/qualify-stock.sh --disposable-release-guest || exit 1
+      - name: Fetch the pinned guest-only WebKit frameworks after stock rejection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh tests/fixtures/fetch-aquawebkit.sh
+      - name: Install and smoke-test the same release package in the provisioned VM
+        shell: mavericks {0}
+        run: |
+          sh tests/qualify-installed.sh --disposable-release-guest || exit 1
+          guest-checks/sparkle-check dist/paseo.xml "dist/paseo-$PASEO_EXPECT_VERSION.pkg" "$PASEO_EXPECT_VERSION" || exit 1
+          for scenario in standalone default; do
+            /usr/local/bin/guest-macosx-aqua /bin/sh tests/qualify-desktop.sh --disposable-release-guest "$scenario" "$PASEO_EXPECT_VERSION" || exit 1
+          done
 
   scan:
     needs: [version-check, build]

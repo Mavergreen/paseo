@@ -1,11 +1,12 @@
 #!/bin/sh
 # platform: macOS-only -- disposable Mavericks VM only
 set -eu
-[ "${1:-}" = --disposable-stock-guest ] || exit 77
+sh tests/fixtures/check-guest-mode.sh --disposable-stock-guest "${1:-}" || exit $?
 test "$(sw_vers -productVersion)" = 10.9.5
-test -f PUBLISH_HOLD
 pkg="dist/paseo-${PASEO_EXPECT_VERSION:?}.pkg"
 test -s "$pkg"
+test ! -e /private/tmp/paseo-stock-passed
+test ! -L /private/tmp/paseo-stock-passed
 sudo -n true
 if pkgutil --pkg-info Wowfunhappy.AquaWebKitFrameworks; then exit 1; fi
 absent() {
@@ -31,4 +32,4 @@ sudo tail -c "+$((start + 1))" /var/log/install.log >>"$log"
 grep -F './preinstall: Install AquaWebKit on the target volume' "$log" || { tail -40 "$log"; exit 1; }
 absent
 echo 'PASS stock guest refused missing AquaWebKit and left Paseo absent'
-touch /private/tmp/paseo-stock-passed
+shasum -a 256 "$pkg" >/private/tmp/paseo-stock-passed

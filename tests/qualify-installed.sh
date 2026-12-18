@@ -1,10 +1,11 @@
 #!/bin/sh
 # platform: macOS-only -- disposable CI guest after stock rejection
 set -eu
-[ "${1:-}" = --disposable-provisioned-guest ] || exit 77
-test -f PUBLISH_HOLD
+sh tests/fixtures/check-guest-mode.sh --disposable-provisioned-guest "${1:-}" || exit $?
 test "$(sw_vers -productVersion)" = 10.9.5
-test -f /private/tmp/paseo-stock-passed
+pkg="dist/paseo-${PASEO_EXPECT_VERSION:?}.pkg"
+test -s /private/tmp/paseo-stock-passed
+shasum -a 256 "$pkg" | cmp - /private/tmp/paseo-stock-passed
 . tests/fixtures/aquawebkit.version
 echo "$SHA256  deps/Aqua.WebKit.dmg" | shasum -a 256 -c - || exit 1
 DMG=deps/Aqua.WebKit.dmg
@@ -27,7 +28,6 @@ hdiutil detach -quiet "$MNT"
 rm -f "$CHOICES"
 trap - EXIT
 pkgutil --pkg-info Wowfunhappy.AquaWebKitFrameworks
-pkg="dist/paseo-${PASEO_EXPECT_VERSION:?}.pkg"
 sudo installer -dumplog -pkg "$pkg" -target / || exit 1
 sh tests/smoke-mavericks.sh || exit 1
 res='/Applications/Mavericks Paseo.app/Contents/Resources'

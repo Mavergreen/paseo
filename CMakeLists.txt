@@ -7,6 +7,10 @@ include(MavericksCompatGuard)
 include(MavericksSparkle)
 enable_testing()
 
+add_executable(sparkle-check tests/fixtures/sparkle-check.m)
+target_compile_options(sparkle-check PRIVATE -fobjc-arc)
+target_link_libraries(sparkle-check PRIVATE "-framework Cocoa")
+
 if(NOT PASEO_VERSION)
   mavericks_resolve_version(PASEO_VERSION)
 endif()
@@ -67,7 +71,7 @@ add_custom_target(paseo_app ALL
 add_test(NAME conversion_full COMMAND sh "${CMAKE_SOURCE_DIR}/tests/conversion-test.sh"
   "${inputs}" "${runtimes}" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME acp_fixture COMMAND sh "${CMAKE_SOURCE_DIR}/tests/test-lifecycle.sh")
-foreach(test version archive notices release-hold inputs runtime conversion offline)
+foreach(test pins-bot release-vm version archive notices release-hold inputs runtime conversion offline)
   add_test(NAME "${test}" COMMAND sh "${CMAKE_SOURCE_DIR}/tests/${test}-test.sh"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()
