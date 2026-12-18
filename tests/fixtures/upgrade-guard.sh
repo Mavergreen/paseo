@@ -15,6 +15,8 @@ sudo -n /sbin/pfctl -sr | sudo -n cmp - /var/root/paseo-pf.rules
 
 same=$2 newer=$3 gui=$4 worker=$5 fixture=$6
 shift 6
+. tests/fixtures/next-paseo.version
+upstream="dist/paseo-$VERSION-mavericks.1.pkg"
 test "$gui" != -
 test "$worker" != -
 test "$gui" != "$worker"
@@ -32,7 +34,7 @@ test "$(readlink "$prefix/bin/paseo")" = "$app/Contents/Resources/bin/paseo"
 test -L "$cli"
 test "$cli" -ef "$prefix/bin/paseo"
 
-for pkg in "$same" "$newer"; do
+for pkg in "$same" "$newer" "$upstream"; do
   pkgutil --expand "$pkg" "$work/expanded"
   /usr/bin/python -E -s - "$work/expanded" <<'PY' >>"$work/versions"
 import glob, os, sys
@@ -48,7 +50,7 @@ done
 revision=${installed##*-mavericks.}
 case $revision in ''|*[!0-9]*) exit 1;; esac
 next="${installed%-mavericks.*}-mavericks.$((revision + 1))"
-printf '%s\n' "$installed" "$next" | cmp - "$work/versions"
+printf '%s\n' "$installed" "$next" "$VERSION-mavericks.1" | cmp - "$work/versions"
 
 snapshot() {
   for pid in "$gui" "$worker" "$fixture"; do
@@ -94,7 +96,7 @@ PY
 }
 
 snapshot "$@" >"$work/before"
-for pkg in "$same" "$newer"; do
+for pkg in "$same" "$newer" "$upstream"; do
   start=$(sudo -n stat -f %z /var/log/install.log)
   if sudo -n installer -dumplog -pkg "$pkg" -target / >"$work/install" 2>&1; then
     echo "Unexpected replacement by $pkg" >&2
