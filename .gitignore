@@ -1,0 +1,8 @@
+/VERSION
+.superpowers/
+.idea/
+dist/
+/build/x86_64/
+/build/inputs/
+/out/
+CMakeUserPresets.json
