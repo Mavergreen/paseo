@@ -8,7 +8,7 @@ test "$(sw_vers -productVersion)" = 10.9.5
 res='/Applications/Mavericks Paseo.app/Contents/Resources'
 node="$res/node"
 umask 077
-home=$(mktemp -d /private/tmp/paseo.XXXXXXXX)
+home=$(mktemp -d /private/tmp/qXXXXXXXX)
 socket=$home/probe.sock
 mkdir "$home/data"
 cat >"$home/data/config.json" <<JSON
@@ -34,6 +34,13 @@ for pass in 1 2; do
   test "$(stat -f %i "$socket")" = "$id"
   echo "PASS client $pass exited with socket inode $id still present"
 done
+set -- "$home/paseo-$(id -u)"/tw-*.sock
+if [ "$#" -ne 1 ] || [ ! -S "$1" ]; then
+  echo 'Missing or ambiguous terminal worker socket'
+  grep -F 'TerminalWorkerLaunchError' "$home/data/daemon.log" | cut -c1-600
+  exit 1
+fi
+echo 'PASS terminal worker socket present'
 stop_private
 trap - EXIT
 test ! -S "$socket"
