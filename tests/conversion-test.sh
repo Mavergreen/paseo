@@ -81,7 +81,7 @@ for pass in one two; do
   app="$dir/$pass.app"
   sh build/convert.sh "$inputs" "$runtimes" "$app"
   res="$app/Contents/Resources"
-  sh tests/lib/offline.sh node tests/desktop/quit.cjs "$res"
+  sh tests/lib/offline.sh "$(command -v node)" tests/desktop/quit.cjs "$res"
   cmp "$app/Contents/MacOS/Paseo" "$runtimes/electron-webkit-host"
   cmp "$res/node" "$runtimes/node"
   cmp "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" "$runtimes/esbuild"
