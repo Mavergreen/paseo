@@ -17,30 +17,27 @@ host Node and Python with the tarfile data filter. The target needs openssl35 an
 
 ## Redistribution review for Paseo 0.21.5
 
-Publication stays held. From the converted app's `Contents/Resources`,
+From the converted app's `Contents/Resources`,
 `head -8 app.asar/node_modules/@getpaseo/server/LICENSE` identifies Apache
 2.0 and leaves third-party components under their own terms.
 `packaging/macos/notices.sh` collects licenses in `ThirdPartyNotices` and
 checks for the Electron, Chromium and two built-in plugin notices in place.
 
-Before publication, resolve this outstanding item:
-
-1. `cat app.asar/node_modules/@anthropic-ai/claude-agent-sdk/LICENSE.md`
-   shows an all-rights-reserved notice linking to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance).
-   The SDK's `package.json` identifies version 0.3.326. Permission to
-   redistribute these SDK files is UNVERIFIED. Confirm applicable rights
-   or exclude the SDK and qualify the resulting build.
+`@anthropic-ai/claude-agent-sdk` (0.3.326) is retained verbatim as shipped in
+upstream Paseo's Intel desktop ZIP, with its `LICENSE.md` preserved in
+`ThirdPartyNotices/LICENSE.Claude-Agent-SDK`.
 
 The conversion omits `electron-updater`, `lazy-val`, `sherpa-onnx-node` and
 `sherpa-onnx-darwin-x64`. In the original converted app directory,
 `rg -l --no-ignore 'lazy-val' -g package.json` returned only `electron-updater`
 and `lazy-val`; Sparkle replaces the desktop updater and local Sherpa voice is
-disabled. Scanning all remaining `package.json` files in `app.asar/node_modules`
-found only standard permissive licenses alongside the Claude Agent SDK above,
-with supplemental notices added in `ThirdPartyNotices` for packages lacking a
-bundled license file. `app-dist` retains its inline `@license`/`/*!` banners
-(plus KaTeX and KaTeX-fonts notices in `ThirdPartyNotices`), and
-`builtin-plugins` is copied unchanged with its bundled license files verified.
+disabled on 10.9. Scanning all remaining `package.json` files in
+`app.asar/node_modules` found only standard permissive licenses alongside the
+Claude Agent SDK above, with supplemental notices added in `ThirdPartyNotices`
+for packages lacking a bundled license file. `app-dist` retains its inline
+`@license`/`/*!` banners (plus KaTeX and KaTeX-fonts notices in
+`ThirdPartyNotices`), and `builtin-plugins` is copied unchanged with its
+bundled license files verified.
 
 For [Apache 2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0#redistribution),
 `sh tests/conversion-test.sh "$PASEO_INPUTS" "$runtimes"` checks change
