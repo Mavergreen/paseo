@@ -1,5 +1,6 @@
 // One session per process. A test driver releases a blocked turn via stdio.
 // No tools are run, even when the client grants permission.
+import { existsSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 
@@ -8,6 +9,11 @@ const options = [
   { optionId: "allow", name: "Allow once", kind: "allow_once" },
   { optionId: "reject", name: "Reject once", kind: "reject_once" },
 ];
+// A guest client has no access to the daemon-owned child's stdin.
+const gate = process.argv[2] === "--gate" && process.argv[3];
+function marker(event) {
+  return gate + "/" + sessionId + "-" + sequence + "." + event;
+}
 let initialized = false;
 let opened = false;
 let turn;
@@ -24,6 +30,8 @@ function chunk(number, text) {
   } });
 }
 function finish(stopReason) {
+  clearInterval(turn.timer);
+  if (gate) writeFileSync(marker(stopReason), String(decisions), { flag: "wx" });
   send({ id: turn.prompt, result: { stopReason } });
   turn = undefined;
 }
@@ -53,6 +61,7 @@ function receive({ id, method, params, result, error }) {
   }
   if (method === "_fixture/release") {
     if (!turn || turn.permission || params?.turnId !== turn.id) return;
+    clearInterval(turn.timer);
     turn.permission = "permission-" + turn.id;
     chunk(2, "permission");
     return send({ id: turn.permission, method: "session/request_permission", params: {
@@ -63,6 +72,14 @@ function receive({ id, method, params, result, error }) {
   if (method === "session/prompt") {
     if (turn) return fail("Turn in progress");
     turn = { id: sessionId + "/" + ++sequence, prompt: id };
+    if (gate) {
+      turn.timer = setInterval(() => {
+        if (existsSync(marker("release"))) {
+          receive({ method: "_fixture/release", params: { turnId: turn.id } });
+        }
+      }, 100);
+      turn.timer.unref();
+    }
     return chunk(1, "blocked");
   }
   if (method === "session/cancel") {
