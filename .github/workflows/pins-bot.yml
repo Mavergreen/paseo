@@ -1,10 +1,22 @@
 name: pins-bot
+
 on:
   push:
     branches: ['renovate/**']
-    paths: [UPSTREAM_VERSION]
+    paths:
+      - UPSTREAM_VERSION
+      - components/electron-converter/version
+      - components/esbuild/version
+      - components/go126/version
+      - components/node-pty/version
+      - components/node24/version
+      - components/openssl35/version
 
 permissions: {}
+
+concurrency:
+  group: pins-bot-${{ github.ref }}${{ github.actor == 'mavergreen-pins-bot[bot]' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
 
 jobs:
   pins:
@@ -12,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read }
     outputs:
-      digest: ${{ steps.pin.outputs.digest }}
+      pins_json: ${{ steps.pin.outputs.pins_json }}
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, persist-credentials: false }
@@ -21,13 +33,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          git diff --exit-code origin/main...HEAD -- . ':!UPSTREAM_VERSION' ':!components/paseo/version'
-          digest=$(python3 -I build/pin-paseo.py)
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          git diff --exit-code origin/main...HEAD -- . \
+            ':!UPSTREAM_VERSION' \
+            ':!components/clang22/version' \
+            ':!components/electron-converter/version' \
+            ':!components/esbuild/version' \
+            ':!components/go126/version' \
+            ':!components/node-pty/version' \
+            ':!components/node24/version' \
+            ':!components/openssl35/version' \
+            ':!components/paseo/version'
+          pins_json=$(python3 -I build/pin-paseo.py)
+          echo "pins_json=$pins_json" >> "$GITHUB_OUTPUT"
 
   push:
     needs: pins
-    if: needs.pins.outputs.digest != ''
+    if: needs.pins.outputs.pins_json != ''
     runs-on: ubuntu-latest
     permissions: { contents: read }
     steps:
@@ -40,19 +61,30 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
-      - name: Pin the Intel ZIP on the Renovate branch
+      - name: Record verified component digests on the Renovate branch
         env:
-          DIGEST: ${{ needs.pins.outputs.digest }}
+          PINS_JSON: ${{ needs.pins.outputs.pins_json }}
           BRANCH: ${{ github.ref_name }}
         shell: bash
         run: |
           set -eu
-          [[ $DIGEST =~ ^[0-9a-f]{64}$ ]]
-          blob=$(printf 'SHA256=%s\n' "$DIGEST" | git hash-object -w --stdin)
-          git update-index --cacheinfo "100644,$blob,components/paseo/version"
+          git diff --exit-code origin/main...HEAD -- . \
+            ':!UPSTREAM_VERSION' \
+            ':!components/clang22/version' \
+            ':!components/electron-converter/version' \
+            ':!components/esbuild/version' \
+            ':!components/go126/version' \
+            ':!components/node-pty/version' \
+            ':!components/node24/version' \
+            ':!components/openssl35/version' \
+            ':!components/paseo/version'
+          mapfile -t changed < <(python3 -I build/pin-paseo.py --apply)
+          [ "${#changed[@]}" -gt 0 ] || { echo "pins already current"; exit 0; }
+          git add -- "${changed[@]}"
           git -c user.name='mavergreen-pins-bot[bot]' \
               -c user.email='342268518+mavergreen-pins-bot[bot]@users.noreply.github.com' \
-              commit -m "chore(pins): record the Paseo Intel ZIP release digest"
+              commit -m "chore(pins): refresh verified component digests"
           ref="refs/heads/$BRANCH"
           git push --force-with-lease="$ref:$GITHUB_SHA" origin "HEAD:$ref"

@@ -134,7 +134,7 @@
         "components/node-pty/version"
       ],
       "prBodyNotes": [
-        "Verify and refresh the affected archive checksums. For esbuild, follow the golang.org/x/sys version in the new go.mod and refresh its pinned proxy files together. For the converter, review the host and navigation patches."
+        "The pins bot refreshes the verified archive checksums (and esbuild's golang.org/x/sys proxy pins when go.mod moves). For the converter, review the host and navigation patches."
       ]
     },
     {
@@ -144,7 +144,7 @@
         "components/openssl35/version"
       ],
       "prBodyNotes": [
-        "Verify the new release assets against SHA256SUMS and refresh SUMS_SHA256 and all affected asset hashes. Go needs the native package and both cross archives."
+        "The pins bot verifies the new release assets against SHA256SUMS and refreshes SUMS_SHA256 and all affected asset hashes."
       ]
     }
   ]
