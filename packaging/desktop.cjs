@@ -110,9 +110,6 @@ async function startDaemon() {`],
     throw Error('Unexpected desktop CLI exports')
   fs.copyFileSync(__dirname+'/cli-install.cjs',cli)
   require('./renderer.cjs')(res,replaceOnce)
-  edit(res+'/app/node_modules/@getpaseo/server/dist/server/server/config.js', [
-    ['input.persisted.daemon?.relay?.enabled ??\n        input.enabledFallback;', 'input.persisted.daemon?.relay?.enabled ?? false;']
-  ])
 }
 
 function assemble(inputs, runtimes, output, tmp) {

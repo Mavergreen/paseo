@@ -22,7 +22,7 @@ module.exports = function localAssets(directory) {
       if (await fs.promises.realpath(target)!==target || !(await fs.promises.stat(target)).isFile()) return denied
       const headers = {'X-Content-Type-Options':'nosniff'}
       if (mimeType==='text/html')
-        headers['Content-Security-Policy']="frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; script-src 'self' paseo://app"
+        headers['Content-Security-Policy']="frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; script-src 'self' 'unsafe-eval' paseo://app"
       return {path:target,mimeType,headers}
     } catch {
       return denied

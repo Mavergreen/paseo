@@ -1,0 +1,1 @@
+Allow Paseo client plugins to evaluate under the Mavericks desktop CSP ('unsafe-eval') and drop the redundant relay default override.

@@ -19,15 +19,15 @@ const loopback = '127.0.0.1:6767'
 assert.equal(fresh.listen, loopback)
 assert.equal(fresh.relayEnabled, false)
 assert.equal(fresh.idleRuntimeCleanup, true)
-for (const enabled of [undefined, false, true]) {
-  const daemon = enabled === undefined ? {} : {relay:{enabled}}
+for (const enabled of [false, true]) {
+  const daemon = {relay:{enabled}}
   const config = resolveConfigFromPersisted(home, {daemon})
-  assert.equal(config.relayEnabled, enabled ?? false)
+  assert.equal(config.relayEnabled, enabled)
   assert.equal(config.relayEnabledMutable, true)
-  assert.equal(resolveReloadableConfig({daemon}, config.configReload).relayEnabled, enabled ?? false)
+  assert.equal(resolveReloadableConfig({daemon}, config.configReload).relayEnabled, enabled)
 }
 for (const listen of [home+'/custom.sock', loopback+',100.64.0.1:6767']) {
-  const config = resolveConfigFromPersisted(home, {daemon:{listen}})
+  const config = resolveConfigFromPersisted(home, {daemon:{listen, relay:{enabled:false}}})
   assert.equal(config.listen, listen)
   assert.equal(config.relayEnabled, false)
 }

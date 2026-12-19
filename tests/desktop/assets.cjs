@@ -12,6 +12,7 @@ async function test() {
   const index = await handle({url:'paseo://app/workspaces/abc?x=1#hi'})
   assert.equal(index.mimeType,'text/html')
   assert.match(index.headers['Content-Security-Policy'],/frame-src 'none'/)
+  assert.match(index.headers['Content-Security-Policy'],/script-src 'self' 'unsafe-eval' paseo:\/\/app/)
   assert.equal(index.path,fs.realpathSync(root+'/index.html'))
   const script = await handle({url:'paseo://app/file%20with%20spaces.js'})
   assert.equal(script.mimeType,'text/javascript')
