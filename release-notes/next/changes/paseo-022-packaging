@@ -1,0 +1,1 @@
+Adapted the Mavericks desktop protocol handler, Sparkle updater handoff, and settings screen patches for Paseo 0.22.0, and added an automated bundled-license audit to the packaging step.
