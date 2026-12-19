@@ -120,11 +120,9 @@
       "matchFileNames": [
         "UPSTREAM_VERSION"
       ],
-      "description": "A green desktop build can carry stale license notices for bundled dependencies. Review the ZIP inventory before merging.",
-      "automerge": false,
+      "description": "The pins bot refreshes the Intel ZIP digest and packaging/macos/notices.sh audits bundled package licenses so clean Paseo updates can automerge.",
       "prBodyNotes": [
-        "Review the supplemental licenses in INGREDIENTS.md against the new desktop ZIP.",
-        "The pins bot refreshes the Intel ZIP digest in components/paseo/version. Recheck the desktop patches if the build fails."
+        "The pins bot refreshes the Intel ZIP digest in components/paseo/version. packaging/macos/notices.sh audits bundled licenses and fails the build if a new unlicensed or non-permissive dependency appears."
       ]
     },
     {

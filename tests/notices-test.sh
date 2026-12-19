@@ -10,6 +10,7 @@ dest="$resources/ThirdPartyNotices"
 proxy="$inputs/goproxy/golang.org/x/sys/@v"
 mkdir -p "$resources/app.asar/node_modules/@getpaseo/server" "$proxy"
 printf 'Paseo\n' > "$resources/app.asar/node_modules/@getpaseo/server/LICENSE"
+printf '{"name":"@getpaseo/server","version":"0.21.5","license":"Apache-2.0"}\n' > "$resources/app.asar/node_modules/@getpaseo/server/package.json"
 for file in notices/node24.txt notices/openssl35.txt go126/LICENSE node-pty/LICENSE \
     node-addon-api/LICENSE.md esbuild/LICENSE.md esbuild/internal/xxhash/LICENSE.txt converter/LICENSE; do
   mkdir -p "$inputs/${file%/*}"
@@ -21,6 +22,9 @@ for file in LICENSE.electron.txt LICENSES.chromium.html \
   mkdir -p "$resources/$(dirname "$file")"
   printf '%s\n' "$file" > "$resources/$file"
 done
+printf '{"name":"@anthropic-ai/claude-agent-sdk","version":"0.3.326","license":"SEE LICENSE IN README.md"}\n' > "$resources/app.asar/node_modules/@anthropic-ai/claude-agent-sdk/package.json"
+mkdir -p "$resources/app.asar/node_modules/standardwebhooks"
+printf '{"name":"standardwebhooks","version":"1.0.0","license":"MIT"}\n' > "$resources/app.asar/node_modules/standardwebhooks/package.json"
 zip_fixture() {
   python3 -I - "$proxy/v1.zip" "$1" <<'PY'
 import sys, zipfile
@@ -34,6 +38,9 @@ collect() {
 refuse() {
   if collect > "$tmp/log" 2>&1; then echo "unexpected success" >&2; exit 1; fi
   test ! -e "$dest"
+  if [ "${1:-}" != "" ]; then
+    grep -F "$1" "$tmp/log" >/dev/null || { echo "expected '$1', got:" >&2; cat "$tmp/log" >&2; exit 1; }
+  fi
 }
 zip_fixture other/LICENSE
 refuse
@@ -51,6 +58,35 @@ mv "$tmp/sdk" "$sdk"
 mv "$resources/LICENSES.chromium.html" "$tmp/chromium"
 refuse
 mv "$tmp/chromium" "$resources/LICENSES.chromium.html"
+mkdir -p "$resources/app.asar/node_modules/unlicensed-pkg"
+printf '{"name":"unlicensed-pkg","version":"1.0.0","license":"MIT"}\n' > "$resources/app.asar/node_modules/unlicensed-pkg/package.json"
+refuse "Missing bundled license file for unlicensed-pkg"
+printf '   \n' > "$resources/app.asar/node_modules/unlicensed-pkg/LICENSE"
+refuse "Missing bundled license file for unlicensed-pkg"
+rm -rf "$resources/app.asar/node_modules/unlicensed-pkg"
+mkdir -p "$resources/app.asar/node_modules/copyleft-pkg"
+printf '{"name":"copyleft-pkg","version":"1.0.0","license":"GPL-3.0"}\n' > "$resources/app.asar/node_modules/copyleft-pkg/package.json"
+printf 'GPL\n' > "$resources/app.asar/node_modules/copyleft-pkg/LICENSE"
+refuse "Unreviewed license for copyleft-pkg"
+rm -rf "$resources/app.asar/node_modules/copyleft-pkg"
+mkdir -p "$resources/app.asar/node_modules/spoof-pkg"
+printf '{"name":"standardwebhooks","version":"1.0.0","license":"MIT"}\n' > "$resources/app.asar/node_modules/spoof-pkg/package.json"
+refuse "Package name mismatch"
+rm -rf "$resources/app.asar/node_modules/spoof-pkg"
+mkdir -p "$resources/app.asar/node_modules/@getpaseo/server/node_modules/nested-gpl"
+printf '{"name":"nested-gpl","version":"1.0.0","license":"GPL-3.0"}\n' > "$resources/app.asar/node_modules/@getpaseo/server/node_modules/nested-gpl/package.json"
+printf 'GPL\n' > "$resources/app.asar/node_modules/@getpaseo/server/node_modules/nested-gpl/LICENSE"
+refuse "Unreviewed license for nested-gpl"
+rm -rf "$resources/app.asar/node_modules/@getpaseo/server/node_modules"
+ln -s "$resources/app.asar/node_modules/standardwebhooks" "$resources/app.asar/node_modules/linked-pkg"
+refuse "Unsafe symlink in node_modules"
+unlink "$resources/app.asar/node_modules/linked-pkg"
+mkdir -p "$resources/builtin-plugins/copyleft-plugin"
+printf '{"name":"copyleft-plugin","license":"GPL-3.0"}\n' > "$resources/builtin-plugins/copyleft-plugin/package.json"
+refuse "Unreviewed license for builtin plugin copyleft-plugin"
+rm -rf "$resources/builtin-plugins/copyleft-plugin"
+mkdir -p "$resources/app.asar/node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64"
+mkdir -p "$resources/app.asar/node_modules/@getpaseo/server/licenses"
 collect
 cmp "$sdk" "$dest/LICENSE.Claude-Agent-SDK"
 for name in KaTeX KaTeX-fonts OpenCode xterm.js standardwebhooks msgpackr-extract cookie-signature; do
