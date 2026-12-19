@@ -98,7 +98,7 @@ for pass in one two; do
   sed -n '2p' "$entry" | grep -Fq 'Modified by Mavergreen for Mavericks.'
   cmp packaging/assets.cjs "$res/app/dist/mavericks-assets.cjs"
   cmp packaging/cli-install.cjs "$res/app/dist/integrations/cli-install/index.js"
-  grep -Fq 'protocol.handle(APP_SCHEME, require("./mavericks-assets.cjs")(appDistDir))' "$res/app/dist/main.js"
+  grep -Eq 'protocol\.handle\((app_scheme_js_1\.)?APP_SCHEME, require\("\./mavericks-assets\.cjs"\)\((appDistDir|getAppDistDir\(\))\)\)' "$res/app/dist/main.js"
   test ! -e "$res/app/node_modules/sherpa-onnx-darwin-x64/sherpa-onnx.node"
   cmp "$inputs/converter/LICENSE" "$res/LICENSE.Electron-Converter"
   cmp "$original/LICENSES.chromium.html" "$res/LICENSES.chromium.html"

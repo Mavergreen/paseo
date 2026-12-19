@@ -20,6 +20,11 @@ module.exports = async (res, cli) => {
   let current, decision=0, afterDialog=()=>{}, managed=true
   const stops=[], dialogs=[]
   const launches=[]
+  const daemonControl={
+    readDaemonInstance:async()=>current,
+    isSameDaemonInstance:(a,b)=>Boolean(a&&b&&a.pid===b.pid&&a.startedAt===b.startedAt),
+    startDaemonInstance:async options=>launches.push(options)
+  }
   const context={
     readDesktopManagedLocalCredential:()=>null,
     require:name=>{
@@ -37,7 +42,9 @@ module.exports = async (res, cli) => {
       return {response:decision}
     }}},
     ownedLaunch:null,stopCapturedDaemon:async options=>stops.push(options),
-    daemon_control_1:{readDaemonInstance:async()=>current,startDaemonInstance:async options=>launches.push(options)}
+    daemon_control_1:daemonControl,
+    daemon_files_1:daemonControl,
+    loadDaemonControl:async()=>daemonControl
   }
   const lifecycle=manager.slice(manager.indexOf('async function stopDesktopDaemon('),manager.indexOf('async function stopCapturedDaemon('))
   const keep=manager.match(/function keepsTerminalsOnStop\([\s\S]*?\n}/)[0]
