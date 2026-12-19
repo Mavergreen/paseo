@@ -36,6 +36,7 @@ function commands(manager,api,calls) {
   const handlers = manager.match(/check_app_update: async [\s\S]+?(?=get_local_daemon_version:)/)[0]
   return vm.runInNewContext(parser+'\n({'+handlers+'})', {
     auto_updater_js_1:api,
+    loadAutoUpdater:async () => api,
     resolveDesktopAppVersion:() => fs.readFileSync(path.resolve(__dirname,'../../UPSTREAM_VERSION'),'utf8').trim(),
     resolveRequestedReleaseChannel:async () => 'stable',
     stopDesktopDaemon:async reason => calls.push('daemon stop '+reason)

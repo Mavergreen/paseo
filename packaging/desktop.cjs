@@ -26,13 +26,22 @@ function patch(res) {
   ])
   const main = res+'/app/dist/main.js'
   const source = fs.readFileSync(main,'utf8')
-  const start = source.indexOf('electron_1.protocol.handle(APP_SCHEME,')
-  const original = source.slice(start,source.indexOf('    await applyAppIcon();',start))
-  if (require('node:crypto').createHash('sha256').update(original).digest('hex') !==
-      '8a16fc2dc263b1c9c17a881ad9ca3b6ec83179f5ec3878678b70fd66ed6b0906')
-    throw Error('Unexpected desktop protocol handler')
+  const start = source.includes('electron_1.protocol.handle(app_scheme_js_1.APP_SCHEME,')
+    ? source.indexOf('electron_1.protocol.handle(app_scheme_js_1.APP_SCHEME,')
+    : source.indexOf('electron_1.protocol.handle(APP_SCHEME,')
+  const end = start === -1 ? -1 : source.indexOf('    await applyAppIcon();', start)
+  if (start === -1 || end === -1) throw Error('Unexpected desktop protocol handler')
+  const original = source.slice(start, end)
+  const replacements = new Map([
+    ['8a16fc2dc263b1c9c17a881ad9ca3b6ec83179f5ec3878678b70fd66ed6b0906',
+     'electron_1.protocol.handle(APP_SCHEME, require("./mavericks-assets.cjs")(appDistDir));\n'],
+    ['1053fcd3eaa69c6d77625d2f59d2746ec5444161e7f1da73ca7b79128e6f6e2a',
+     'electron_1.protocol.handle(app_scheme_js_1.APP_SCHEME, require("./mavericks-assets.cjs")(getAppDistDir()));\n'],
+  ])
+  const replacement = replacements.get(require('node:crypto').createHash('sha256').update(original).digest('hex'))
+  if (!replacement) throw Error('Unexpected desktop protocol handler')
   fs.copyFileSync(__dirname+'/assets.cjs',res+'/app/dist/mavericks-assets.cjs')
-  edit(main, [[original, 'electron_1.protocol.handle(APP_SCHEME, require("./mavericks-assets.cjs")(appDistDir));\n']])
+  edit(main, [[original, replacement]])
   edit(res+'/app/dist/daemon/runtime-paths.js', [
     ['"app.asar.unpacked", "dist"', '"app.asar", "dist"']
   ])

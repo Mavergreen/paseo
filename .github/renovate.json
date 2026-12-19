@@ -47,28 +47,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^components/node-pty/version$/"
-      ],
-      "matchStrings": [
-        "^VERSION=(?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "node-pty",
-      "datasourceTemplate": "npm"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^components/node-pty/version$/"
-      ],
-      "matchStrings": [
-        "\\nADDON_VERSION=(?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "node-addon-api",
-      "datasourceTemplate": "npm"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/^components/clang22/version$/"
       ],
       "matchStrings": [

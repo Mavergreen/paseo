@@ -31,13 +31,28 @@ exports.downloadAndInstallUpdate = async () => ({
 exports.installAppUpdateOnQuit = async () => false
 `
 
+const KNOWN_UPDATERS = new Set([
+  '30002165704ca2e6fa7a917f9754f822a4c3763a99bfb65881e1eb0d67e8b432',
+  '7a14ab4a9c39da63cb0f3d4aa67d2597d5bfc897516010170a4f0fe690e9713c',
+])
+
+const PACING_CALLS = [
+  'void (0, auto_updater_js_1.startAppUpdatePacing)();',
+  `void import("./features/auto-updater.js")
+        .then(({ startAppUpdatePacing }) => startAppUpdatePacing())
+        .catch((error) => main_1.default.warn("[auto-updater] failed to start update pacing", error));`,
+]
+
 module.exports = function patch(res, edit) {
   const dist = res+'/app/dist/'
   const file = dist+'features/auto-updater.js'
   const digest = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
-  if (digest !== '30002165704ca2e6fa7a917f9754f822a4c3763a99bfb65881e1eb0d67e8b432')
+  if (!KNOWN_UPDATERS.has(digest))
     throw Error('Unexpected desktop updater: '+digest)
-  edit(dist+'main.js', [['void (0, auto_updater_js_1.startAppUpdatePacing)();', '']])
+  const main = fs.readFileSync(dist+'main.js', 'utf8')
+  const pacing = PACING_CALLS.find(anchor => main.includes(anchor))
+  if (!pacing) throw Error('Missing startAppUpdatePacing call')
+  edit(dist+'main.js', [[pacing, '']])
   fs.writeFileSync(file,source)
 }
 module.exports.source = source
