@@ -1,0 +1,1 @@
+The settings screen patch finds Paseo's about section by its shape rather than its minified names, so it applies to Paseo 0.22.3 and later releases that rename them.
