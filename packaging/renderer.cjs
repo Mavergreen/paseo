@@ -18,8 +18,19 @@ function patchSettingsUi(text, replaceOnce) {
     text = replaceOnce(text, 'style:re.aboutUpdateActions,children:[je,we]', 'style:re.aboutUpdateActions,children:[je]')
     return replaceOnce(text, 'children:[be,Se,He]', 'children:[He]')
   }
-  const updatesRow = '(0,A.jsx)(r(d[49]).View,{style:r(d[65]).settingsStyles.rowBorder,children:(0,A.jsx)(r(d[43]).SettingsRow,{label:e("settings.about.updates.label"),hint:z,error:y,children:(0,A.jsxs)(r(d[49]).View,{style:de.aboutUpdateActions,children:[(0,A.jsx)(r(d[47]).Button,{variant:"outline",onPress:C,disabled:x||j,children:e(x?"settings.about.updates.checking":"settings.about.updates.check")})]})})})'
-  const fullBlock = 'return b?(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)(r(d[43]).SettingsRow,{label:e("settings.about.releaseChannel.label"),hint:Q(e,H),links:"stable"===H?void 0:D,testID:"settings-release-channel",children:(0,A.jsx)(r(d[64]).SegmentedControl,{value:s.releaseChannel,onValueChange:w,options:_,testID:"settings-release-channel-control"})}),(0,A.jsx)(r(d[49]).View,{style:r(d[65]).settingsStyles.rowBorder,children:(0,A.jsx)(r(d[43]).SettingsRow,{label:e("settings.about.autoUpdate.label"),hint:q(e,p),children:(0,A.jsx)(r(d[64]).SegmentedControl,{value:p,onValueChange:P,options:L,testID:"settings-about-update-mode"})})}),(0,A.jsx)(r(d[49]).View,{style:r(d[65]).settingsStyles.rowBorder,children:(0,A.jsx)(r(d[43]).SettingsRow,{label:e("settings.about.updates.label"),hint:z,error:y,children:(0,A.jsxs)(r(d[49]).View,{style:de.aboutUpdateActions,children:[(0,A.jsx)(r(d[47]).Button,{variant:"outline",onPress:C,disabled:x||j,children:e(x?"settings.about.updates.checking":"settings.about.updates.check")}),(0,A.jsx)(r(d[47]).Button,{variant:"default",onPress:E,disabled:x||j||!B,children:$(e,{isInstalling:j,isDownloading:j&&null!=v,isActionable:B,readyToInstall:R,latestVersion:W})})]})})})]}):null'
+  // The about section's three rows: keep the updates row, without its install button.
+  // Matched by shape, not by its minified names, which change between releases (0.22.3).
+  const blocks = text.match(/return b\?\(0,A\.jsxs\)\(A\.Fragment,\{children:\[\(0,A\.jsx\)\(r\(d\[\d+\]\)\.SettingsRow,\{label:e\("settings\.about\.releaseChannel\.label"\)[\s\S]*?\]\}\):null/g) || []
+  if (blocks.length !== 1) throw Error('Expected one about-section block, found ' + blocks.length)
+  const fullBlock = blocks[0]
+  const rowStart = fullBlock.search(/\(0,A\.jsx\)\(r\(d\[\d+\]\)\.View,\{style:r\(d\[\d+\]\)\.settingsStyles\.rowBorder,children:\(0,A\.jsx\)\(r\(d\[\d+\]\)\.SettingsRow,\{label:e\("settings\.about\.updates\.label"\)/)
+  if (rowStart === -1) throw Error('Missing about-section updates row')
+  const rowEnd = ']})})})'
+  const row = fullBlock.slice(rowStart, fullBlock.length - ']}):null'.length)
+  if (!row.endsWith(rowEnd)) throw Error('Unexpected end of the about-section updates row')
+  const install = row.match(/,\(0,A\.jsx\)\(r\(d\[\d+\]\)\.Button,\{variant:"default",/g) || []
+  if (install.length !== 1) throw Error('Expected one install button in the updates row, found ' + install.length)
+  const updatesRow = row.slice(0, row.indexOf(install[0])) + rowEnd
   return replaceOnce(text, fullBlock, 'return b?(0,A.jsxs)(A.Fragment,{children:[' + updatesRow + ']}):null')
 }
 
