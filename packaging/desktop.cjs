@@ -20,7 +20,7 @@ function edit(file, changes) {
 }
 
 function patch(res) {
-  require('./provider-updates.cjs')(res+'/app/node_modules/@getpaseo/server/dist/server/server/agent',edit)
+  require('./codex-release.cjs')(res+'/app/node_modules/@getpaseo/server/dist/server/server/agent',edit)
   edit(res+'/app/node_modules/node-pty/lib/unixTerminal.js', [
     ["helperPath = helperPath.replace('app.asar', 'app.asar.unpacked');", '']
   ])

@@ -50,7 +50,8 @@ module.exports = function patchRenderer(res, replaceOnce) {
   const end = source.indexOf('\n', start)
   if (end === -1) throw Error('Missing CLI hook boundary')
   const hook = replaceOnce(source.slice(start, end), 'const I=y;let k;', 'const I=false;let k;')
-  let text = source.slice(0, start) + hook + source.slice(end)
+  let text = fs.readFileSync(__dirname + '/app-region-shim.js', 'utf8') +
+    source.slice(0, start) + hook + source.slice(end)
   const hasUpdate = text.match(/return\{hasUpdate:([a-zA-Z_$]),readyToInstall:([a-zA-Z_$]),downloading:/)
   if (!hasUpdate) throw Error('Missing hasUpdate return')
   const hasUpdateFrom = hasUpdate[0]

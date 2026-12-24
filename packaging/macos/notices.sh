@@ -200,8 +200,8 @@ dest.mkdir()
 for name, data in texts.items():
     (dest / ('LICENSE.' + name)).write_bytes(data)
 (dest / 'NOTICE.txt').write_text("""Mavergreen adapted Paseo for Mac OS X Mavericks.
-This community port changes the desktop host, navigation, daemon and
-provider update handling, and terminal integration. It uses a WebKit
+This community port changes the desktop host, navigation, daemon,
+app update handling and terminal integration. It uses a WebKit
 host in place of Electron and omits local voice recognition.
 
 The accompanying files reproduce component licenses. Additional

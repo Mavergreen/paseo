@@ -71,7 +71,7 @@ add_custom_target(paseo_app ALL
 add_test(NAME conversion_full COMMAND sh "${CMAKE_SOURCE_DIR}/tests/conversion-test.sh"
   "${inputs}" "${runtimes}" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 add_test(NAME acp_fixture COMMAND sh "${CMAKE_SOURCE_DIR}/tests/test-lifecycle.sh")
-foreach(test pins-bot release-vm version archive notices release-hold inputs runtime conversion offline)
+foreach(test pins-bot release-vm version archive notices release-hold inputs runtime conversion offline app-region-shim)
   add_test(NAME "${test}" COMMAND sh "${CMAKE_SOURCE_DIR}/tests/${test}-test.sh"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()
@@ -80,7 +80,7 @@ foreach(test profile listeners)
     "${CMAKE_BINARY_DIR}/Mavericks Paseo.app" WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()
 
-add_test(NAME provider_updates COMMAND sh "${CMAKE_SOURCE_DIR}/tests/provider-updates.sh"
+add_test(NAME codex_release COMMAND sh "${CMAKE_SOURCE_DIR}/tests/codex-release.sh"
   "${CMAKE_BINARY_DIR}/Mavericks Paseo.app")
 find_program(HOST_NODE node REQUIRED NO_CMAKE_FIND_ROOT_PATH)
 add_test(NAME host_node_trust COMMAND sh "${CMAKE_SOURCE_DIR}/tests/trust-test.sh" "${HOST_NODE}")

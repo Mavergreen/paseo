@@ -85,9 +85,19 @@ returned 0.16.47. The other versions below come from the bundled
 
 - trust: deviates: QUEUE 1: Packaged Node and WebKit still need the ca-certs consumer table.
 
-## Conformance deviations
+## Carried workarounds
 
-- standalone-text:Mavericks?Paseo.app/Contents/Resources/app.asar/node_modules/@getpaseo/server/dist/server/server/agent/mavergreen-update.mjs: Recognize managed provider commands so Paseo cannot overwrite their installations. Remove when providers advertise update ownership.
+- `packaging/app-region-shim.js` maps React's `style.WebkitAppRegion` onto
+  `-webkit-dashboard-region`, which is what the title bar's drag area sets. Electron-Converter's runtime
+  mirrors only `webkitAppRegion`. Exit: Recaulk's Electron runtime, which replaces Electron-Converter,
+  handles the capitalised spelling, as Recaulk queued on 2026-12-22 ("Electron runtime: mirror
+  `style.WebkitAppRegion` (capital W) to a drag region").
+  Then delete the shim, its test and its line in `packaging/renderer.cjs`.
+- `packaging/codex-release.cjs` compares a Mavergreen codex-cli with the `latest.json` of its
+  `codex-builds` channel, which `codex update` installs from, instead of openai/codex's latest
+  release. Exit: Paseo lets an installation name its own release channel.
+
+## Conformance deviations
 
 ## External prerequisites
 
