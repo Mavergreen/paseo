@@ -35,18 +35,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^components/esbuild/version$/"
-      ],
-      "matchStrings": [
-        "^VERSION=(?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "evanw/esbuild",
-      "datasourceTemplate": "github-tags",
-      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/^components/clang22/version$/"
       ],
       "matchStrings": [
@@ -106,11 +94,10 @@
     {
       "matchFileNames": [
         "components/electron-converter/version",
-        "components/esbuild/version",
         "components/node-pty/version"
       ],
       "prBodyNotes": [
-        "The pins bot refreshes the verified archive checksums (and esbuild's golang.org/x/sys proxy pins when go.mod moves). For the converter, review the host and navigation patches."
+        "The pins bot refreshes the verified archive checksums. For the converter, review the host and navigation patches."
       ]
     },
     {

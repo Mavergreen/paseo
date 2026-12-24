@@ -417,8 +417,6 @@ def resolve_all(base_ref="origin/main"):
     es_base = parse_kv(git_show(base, es_path), es_path)
     if es_head["VERSION"] != es_base["VERSION"]:
         v = es_head["VERSION"]
-        if parse_semver(v) <= parse_semver(es_base["VERSION"]):
-            raise ValueError(f"{es_path}: expected a newer version")
         tar_bytes = fetch_bytes(f"https://codeload.github.com/evanw/esbuild/tar.gz/refs/tags/v{v}")
         es_new = dict(es_head)
         es_new["SHA256"] = sha256_hex(tar_bytes)

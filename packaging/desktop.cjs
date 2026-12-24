@@ -161,6 +161,12 @@ function assemble(inputs, runtimes, output, tmp) {
   convert(converter, inputs+'/upstream/Paseo.app', app)
   patch(res)
   const modules = res+'/app/node_modules/'
+  const pinned = /^VERSION=(\S+)$/m.exec(fs.readFileSync(__dirname+'/../components/esbuild/version','utf8'))[1]
+  for (const name of ['@esbuild/darwin-x64', 'esbuild']) {
+    const bundled = JSON.parse(fs.readFileSync(modules+name+'/package.json','utf8')).version
+    if (bundled !== pinned)
+      throw Error(`Paseo bundles ${name} ${bundled} but components/esbuild/version builds ${pinned}; esbuild refuses a binary of another version, so set VERSION=${bundled} and let the pins bot refresh the hashes`)
+  }
   for (const name of ['@esbuild/darwin-x64/bin/esbuild', 'esbuild/bin/esbuild'])
     install(runtimes+'/esbuild', modules+name)
   for (const name of ['pty.node', 'spawn-helper'])

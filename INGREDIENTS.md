@@ -9,8 +9,10 @@
 | Node 24 | Target daemon and desktop runtime | `components/node24/version` |
 | OpenSSL 3.5 | Intel libraries bundled in the standalone app and supplied by the managed dependency after installation | `components/openssl35/version` |
 | Go 1.26 | Linux x86_64 or Apple Silicon cross compiler, or native Intel Mac compiler for shipped esbuild | `components/go126/version` |
-| esbuild and golang.org/x/sys | Target JavaScript build tool and its module | `components/esbuild/version` |
+| esbuild and golang.org/x/sys | Target JavaScript build tool and its module, at the esbuild version upstream Paseo bundles | `components/esbuild/version` |
 | node-pty and node-addon-api | Terminal addon source and headers | `components/node-pty/version` |
+
+esbuild follows upstream Paseo, which ships esbuild's JavaScript API at one version; that API refuses to start a binary of any other version, and plugins compile through it. So Renovate does not track esbuild on its own. A Paseo update that moves its bundled esbuild fails the build in `packaging/desktop.cjs`, naming the `VERSION` to set, and the pins bot refreshes the hashes.
 
 Shipyard supplies the SDK and compatibility checks. The build also requires
 host Node and Python with the tarfile data filter. The target needs openssl35 and user-installed AquaWebKit.

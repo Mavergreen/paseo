@@ -14,4 +14,5 @@ printf '%s\n' "$version" | grep -F "$(cat UPSTREAM_VERSION)"
 "$res/node" --version
 "$res/node" -e 'require(process.argv[1])' "$res/app/node_modules/node-pty/prebuilds/darwin-x64/pty.node"
 "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" --version
+"$res/node" -e 'require(process.argv[1]).transform("let a=1").then(r=>{if(!r.code.includes("let a = 1"))process.exit(1);console.log("PASS esbuild API, as plugins compile")},e=>{console.error(e.message);process.exit(1)})' "$res/app/node_modules/esbuild"
 sh tests/trust-test.sh "$res/node"

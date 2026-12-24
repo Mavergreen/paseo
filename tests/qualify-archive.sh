@@ -20,6 +20,7 @@ echo "PASS standalone CLI $(cat UPSTREAM_VERSION)"
 export PATH="$res:/usr/bin:/bin:/usr/sbin:/sbin"
 node --version
 "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" --version
+"$res/node" -e 'require(process.argv[1]).transform("let a=1").then(r=>{if(!r.code.includes("let a = 1"))process.exit(1);console.log("PASS esbuild API, as plugins compile")},e=>{console.error(e.message);process.exit(1)})' "$res/app/node_modules/esbuild"
 sh tests/lib/offline.sh node - "$res" <<'JS'
 const assert = require('node:assert/strict')
 const pty = require(process.argv[2]+'/app/node_modules/node-pty')
