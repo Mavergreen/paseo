@@ -1,6 +1,5 @@
 #!/bin/sh
 # platform: host-agnostic
-# Saves image bytes the way chat previews do: renderer bundle, JSON-only desktop bridge, attachment store.
 set -eu
 [ -n "${1-}" ] || { echo 'SKIP needs a built app'; exit 77; }
 export PASEO_HOME="$(mktemp -d "${TMPDIR:-/tmp}/paseo-attachment.XXXXXXXX")"
