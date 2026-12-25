@@ -6,7 +6,7 @@ test "$(sw_vers -productVersion)" = 10.9.5
 pkg="dist/paseo-${PASEO_EXPECT_VERSION:?}.pkg"
 test -s /private/tmp/paseo-stock-passed
 shasum -a 256 "$pkg" | cmp - /private/tmp/paseo-stock-passed
-. tests/fixtures/aquawebkit.version
+. components/aquawebkit/version
 echo "$SHA256  deps/Aqua.WebKit.dmg" | shasum -a 256 -c - || exit 1
 DMG=deps/Aqua.WebKit.dmg
 MNT="$(mktemp -d "${TMPDIR:-/tmp}/aquawebkit.XXXXXX")"
