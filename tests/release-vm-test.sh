@@ -23,12 +23,19 @@ for workflow in ("release", "qualify"):
                and "qualify-desktop.sh" in step["run"] for step in steps[index + 2:])
     if workflow == "release":
         assert "on-mavericks" in jobs["publish"]["needs"]
+        digest = jobs["aquawebkit-digest"]
+        assert not {"if", "needs", "continue-on-error"} & digest.keys(), \
+            "run aquawebkit-digest on pushes too: they report the same required check for the same commit"
+        assert digest["steps"][-1]["run"].strip() == "sh tests/fixtures/fetch-aquawebkit.sh"
+        assert not any({"if", "continue-on-error"} & step.keys() for step in digest["steps"])
+        assert "aquawebkit-digest" in jobs["required"]["needs"]
         assert any(step.get("uses", "").startswith("actions/download-artifact@")
                    and step["with"]["name"] == "paseo" for step in steps[:index])
         assert "--disposable-release-guest" in installed["run"]
     else:
         assert "--disposable-provisioned-guest" in installed["run"]
 print("PASS both VM jobs require stock refusal before provisioning")
+print("PASS every run checks the pinned WebKit digest and the required gate needs it")
 PYTHON
 root=$PWD
 work=$(mktemp -d "${TMPDIR:-/tmp}/paseo-vm.XXXXXXXX")
@@ -54,7 +61,7 @@ cat >gh <<'STUB'
 set -eu
 . components/aquawebkit/version
 test "$*" = "release download $VERSION -R Wowfunhappy/WebKit -p Aqua.WebKit.dmg -D deps"
-printf fixture >deps/Aqua.WebKit.dmg
+printf 'fixture %s' "$VERSION" >deps/Aqua.WebKit.dmg
 STUB
 chmod +x gh
 fetch() { env -i PATH="$PWD:/usr/bin:/bin" sh "$root/tests/fixtures/fetch-aquawebkit.sh"; }
@@ -64,3 +71,8 @@ digest=$(shasum -a 256 deps/Aqua.WebKit.dmg)
 printf '\nSHA256=%s\n' "${digest%% *}" >>components/aquawebkit/version
 fetch
 echo 'PASS guest-only WebKit download checks the pinned digest'
+sed 's/^VERSION=.*/&.1/' components/aquawebkit/version >bumped
+mv bumped components/aquawebkit/version
+if fetch >bump.log 2>&1; then exit 1; fi
+grep -F 'deps/Aqua.WebKit.dmg: FAILED' bump.log
+echo 'PASS a VERSION-only WebKit bump fails until its digest is updated'

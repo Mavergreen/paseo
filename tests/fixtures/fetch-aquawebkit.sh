@@ -1,5 +1,5 @@
 #!/bin/sh
-# platform: host-agnostic -- runner only, after the stock guest refused the package
+# platform: host-agnostic -- runner only; a VM job runs it after the stock guest refused the package
 set -eu
 . components/aquawebkit/version
 gh release download "$VERSION" -R Wowfunhappy/WebKit -p Aqua.WebKit.dmg -D deps

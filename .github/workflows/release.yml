@@ -60,6 +60,17 @@ jobs:
           publish: ${{ steps.ver.outputs.publish }}
           require-jobs: build
 
+  aquawebkit-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Check the pinned Aqua WebKit download against its digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh tests/fixtures/fetch-aquawebkit.sh
+
   build:
     needs: version-check
     if: needs.version-check.outputs.reuse == ''
@@ -208,7 +219,7 @@ jobs:
   required:
     name: required (release)
     if: always()
-    needs: [version-check, build, on-mavericks, scan, publish, retry, conventions]
+    needs: [version-check, aquawebkit-digest, build, on-mavericks, scan, publish, retry, conventions]
     runs-on: ubuntu-latest
     steps:
       - uses: Mavergreen/shipyard/.github/actions/required-gate@v1
