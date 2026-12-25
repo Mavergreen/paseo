@@ -64,6 +64,8 @@ module.exports = function patchRenderer(res, replaceOnce) {
     ['lastCheckedAt:"manual"===u?t.now():o.lastCheckedAt', 'lastCheckedAt:o.lastCheckedAt'],
     ['if("checking"===s)return r(d[0]).i18n.t("desktop.updates.status.checking")',
      'if("idle"===s&&c)return c;if("checking"===s)return r(d[0]).i18n.t("desktop.updates.status.checking")'],
+    ['("write_attachment_bytes",{attachmentId:t.attachmentId,bytes:t.bytes,',
+     '("write_attachment_base64",{attachmentId:t.attachmentId,base64:(b=>{let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)})(new Uint8Array(t.bytes)),'],
   ]) text = replaceOnce(text, from, to)
 
   if (settingsFile === mainFile) {

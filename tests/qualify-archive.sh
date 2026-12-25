@@ -39,6 +39,7 @@ sh tests/trust-test.sh "$res/node"
 sh tests/listeners-test.sh "$app"
 sh tests/profile-test.sh "$app"
 sh tests/codex-release.sh "$app"
+sh tests/attachment-bytes.sh "$app"
 sh tests/lib/offline.sh sh tests/test-lifecycle.sh
 sh tests/test-desktop.sh setup "$app"
 sh tests/lib/offline.sh node tests/desktop/update-renderer.cjs "$app"

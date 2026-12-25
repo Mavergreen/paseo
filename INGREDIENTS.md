@@ -96,6 +96,10 @@ returned 0.16.47. The other versions below come from the bundled
 - `packaging/codex-release.cjs` compares a Mavergreen codex-cli with the `latest.json` of its
   `codex-builds` channel, which `codex update` installs from, instead of openai/codex's latest
   release. Exit: Paseo lets an installation name its own release channel.
+- `packaging/renderer.cjs` saves image bytes through Paseo's `write_attachment_base64` command instead
+  of `write_attachment_bytes`. Electron-Converter's bridge is JSON, so a `Uint8Array` arrives as a plain
+  object and Paseo refuses it. Exit: Recaulk's Electron runtime carries typed arrays over IPC. Then
+  delete the edit; `tests/attachment-bytes.sh` sends its bytes through JSON and goes with it.
 
 ## Conformance deviations
 

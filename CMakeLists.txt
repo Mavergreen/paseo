@@ -82,6 +82,8 @@ endforeach()
 
 add_test(NAME codex_release COMMAND sh "${CMAKE_SOURCE_DIR}/tests/codex-release.sh"
   "${CMAKE_BINARY_DIR}/Mavericks Paseo.app")
+add_test(NAME attachment_bytes COMMAND sh "${CMAKE_SOURCE_DIR}/tests/attachment-bytes.sh"
+  "${CMAKE_BINARY_DIR}/Mavericks Paseo.app")
 find_program(HOST_NODE node REQUIRED NO_CMAKE_FIND_ROOT_PATH)
 add_test(NAME host_node_trust COMMAND sh "${CMAKE_SOURCE_DIR}/tests/trust-test.sh" "${HOST_NODE}")
 if(CMAKE_HOST_APPLE)
