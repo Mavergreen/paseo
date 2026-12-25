@@ -34,8 +34,8 @@ root=$PWD
 work=$(mktemp -d "${TMPDIR:-/tmp}/paseo-vm.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-mkdir deps tests tests/fixtures
-cp "$root/tests/fixtures/aquawebkit.version" tests/fixtures/
+mkdir deps components components/aquawebkit
+cp "$root/components/aquawebkit/version" components/aquawebkit/
 guard() { sh "$root/tests/fixtures/check-guest-mode.sh" "$@"; }
 release=--disposable-release-guest
 for phase in --disposable-stock-guest --disposable-provisioned-guest --disposable-aqua-guest; do
@@ -52,7 +52,7 @@ echo 'PASS held and release guest modes are mutually exclusive'
 cat >gh <<'STUB'
 #!/bin/sh
 set -eu
-. tests/fixtures/aquawebkit.version
+. components/aquawebkit/version
 test "$*" = "release download $VERSION -R Wowfunhappy/WebKit -p Aqua.WebKit.dmg -D deps"
 printf fixture >deps/Aqua.WebKit.dmg
 STUB
@@ -61,6 +61,6 @@ fetch() { env -i PATH="$PWD:/usr/bin:/bin" sh "$root/tests/fixtures/fetch-aquawe
 if fetch >mismatch.log 2>&1; then exit 1; fi
 test -f deps/Aqua.WebKit.dmg
 digest=$(shasum -a 256 deps/Aqua.WebKit.dmg)
-printf '\nSHA256=%s\n' "${digest%% *}" >>tests/fixtures/aquawebkit.version
+printf '\nSHA256=%s\n' "${digest%% *}" >>components/aquawebkit/version
 fetch
 echo 'PASS guest-only WebKit download checks the pinned digest'
