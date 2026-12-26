@@ -124,6 +124,7 @@ returned 0.16.47. The other versions below come from the bundled
 ## Conformance deviations
 
 - standalone-install-name:*/libcxx22/lib/libc++abi.1.dylib: libcxx22 keeps libc++abi's absolute install name so a process loads one libc++abi, and its companion loads it through @loader_path. Retire with clang-22's own deviation of the same name.
+- cxxabi:paseo-*/Mavericks?Paseo.app/Contents/Resources/libcxx22/lib/libc++abi.1.dylib: the archive carries one byte-identical copy of the family's C++ ABI forwarding library, which Node loads through the bundled libc++; exit: retire with libcxx22's own declaration.
 
 ## External prerequisites
 
