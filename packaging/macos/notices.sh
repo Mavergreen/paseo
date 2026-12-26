@@ -15,6 +15,7 @@ sources = {
     'Electron-Converter': inputs / 'converter/LICENSE',
     'Node': inputs / 'notices/node24.txt',
     'OpenSSL': inputs / 'notices/openssl35.txt',
+    'libcxx22': inputs / 'notices/libcxx22.txt',
     'Go': inputs / 'go126/LICENSE',
     'node-pty': inputs / 'node-pty/LICENSE',
     'node-addon-api': inputs / 'node-addon-api/LICENSE.md',

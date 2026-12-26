@@ -86,19 +86,22 @@ managed() {
   chmod 755 "$res/bin/paseo" "$res/node" "$app/Contents/MacOS/Paseo" "$up/Contents/MacOS/paseo-updater" "$prefix/libexec/reopen"
   ln -s ../paseo/bin/paseo "$prefix/../bin/paseo"
   ln -s "${res#"$ROOT"}/bin/paseo" "$prefix/bin/paseo"
-  ln -s /usr/local/mavergreen/openssl35 "$res/openssl35"
+  requires=${1:-openssl35>=1 libcxx22>=1}
+  for entry in $requires; do
+    ln -s "/usr/local/mavergreen/${entry%%>=*}" "$res/${entry%%>=*}"
+  done
   printf '%s\n' 1-mavericks.1 > "$res/.paseo-managed"
   cp "$res/.paseo-managed" "$lease"
-  python3 - "$prefix" "$app" "$up" "$agent" "$ROOT" <<'PY'
+  python3 - "$prefix" "$app" "$up" "$agent" "$ROOT" $requires <<'PY'
 import sys, plistlib
-prefix, app, up, agent, root = sys.argv[1:]
+prefix, app, up, agent, root = sys.argv[1:6]
 def write(path, **fields):
     with open(path, 'wb') as f:
         plistlib.dump(fields, f)
 identifier = 'dev.mavergreen.paseo'
 write(prefix+'/mavergreen.plist', identifier=identifier, product='paseo', version='1-mavericks.1',
       outside=[p[len(root)+1:] for p in (app, up, agent)], replaces={}, generated=[],
-      group='paseo', line='', requires=['openssl35'], **{'exports-exclude': []})
+      group='paseo', line='', requires=sys.argv[6:], **{'exports-exclude': []})
 write(app+'/Contents/Info.plist', CFBundleIdentifier=identifier)
 write(up+'/Contents/Info.plist', CFBundleIdentifier=identifier+'.updater', CFBundleShortVersionString='1-mavericks.1')
 write(agent, Label=identifier+'-updatecheck', ProgramArguments=[up[len(root):]+'/Contents/MacOS/paseo-updater', '--background'])
@@ -115,6 +118,29 @@ PY
   [ ! -e "$lease" ]
   run probe
   [ "$status" -ne 0 ]
+}
+@test "a release that required openssl35 alone can upgrade but not install" {
+  managed openssl35
+  run probe
+  [ "$status" = 0 ]
+  unlink "$lease"
+  run probe postinstall 1-mavericks.1
+  [ "$status" -ne 0 ]
+  [[ "$output" = *"unknown manifest"* ]] || false
+}
+@test "an unknown requirement or a foreign library link refuses replacement" {
+  managed
+  cp "$prefix/mavergreen.plist" "$ROOT/manifest"
+  sed 's/libcxx22/other/' "$ROOT/manifest" > "$prefix/mavergreen.plist"
+  run probe
+  [ "$status" -ne 0 ]
+  [[ "$output" = *"unknown manifest"* ]] || false
+  cp "$ROOT/manifest" "$prefix/mavergreen.plist"
+  unlink "$res/libcxx22"
+  ln -s /foreign "$res/libcxx22"
+  run probe
+  [ "$status" -ne 0 ]
+  [[ "$output" = *"foreign link"* ]] || false
 }
 @test "live shared lock refuses preflight and a launch after preflight refuses preinstall" {
   managed

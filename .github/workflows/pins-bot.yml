@@ -8,6 +8,7 @@ on:
       - components/electron-converter/version
       - components/esbuild/version
       - components/go126/version
+      - components/libcxx22/version
       - components/node-pty/version
       - components/node24/version
       - components/openssl35/version
@@ -39,6 +40,7 @@ jobs:
             ':!components/electron-converter/version' \
             ':!components/esbuild/version' \
             ':!components/go126/version' \
+            ':!components/libcxx22/version' \
             ':!components/node-pty/version' \
             ':!components/node24/version' \
             ':!components/openssl35/version' \
@@ -76,6 +78,7 @@ jobs:
             ':!components/electron-converter/version' \
             ':!components/esbuild/version' \
             ':!components/go126/version' \
+            ':!components/libcxx22/version' \
             ':!components/node-pty/version' \
             ':!components/node24/version' \
             ':!components/openssl35/version' \

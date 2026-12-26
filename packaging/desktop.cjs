@@ -159,6 +159,9 @@ function assemble(inputs, runtimes, output, tmp) {
   install(runtimes+'/node', converter+'/vendor/node')
   install(runtimes+'/electron-webkit-host', converter+'/runtime/prebuilt/electron-webkit-host')
   convert(converter, inputs+'/upstream/Paseo.app', app)
+  // spec: INGREDIENTS.md "Node inside the app"
+  for (const name of fs.readdirSync(runtimes).filter(name => /^libnode\.\d+\.dylib$/.test(name)))
+    install(runtimes+'/'+name, res+'/'+name)
   patch(res)
   const modules = res+'/app/node_modules/'
   const pinned = /^VERSION=(\S+)$/m.exec(fs.readFileSync(__dirname+'/../components/esbuild/version','utf8'))[1]

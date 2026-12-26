@@ -11,7 +11,7 @@ proxy="$inputs/goproxy/golang.org/x/sys/@v"
 mkdir -p "$resources/app.asar/node_modules/@getpaseo/server" "$proxy"
 printf 'Paseo\n' > "$resources/app.asar/node_modules/@getpaseo/server/LICENSE"
 printf '{"name":"@getpaseo/server","version":"0.21.5","license":"Apache-2.0"}\n' > "$resources/app.asar/node_modules/@getpaseo/server/package.json"
-for file in notices/node24.txt notices/openssl35.txt go126/LICENSE node-pty/LICENSE \
+for file in notices/node24.txt notices/openssl35.txt notices/libcxx22.txt go126/LICENSE node-pty/LICENSE \
     node-addon-api/LICENSE.md esbuild/LICENSE.md esbuild/internal/xxhash/LICENSE.txt converter/LICENSE; do
   mkdir -p "$inputs/${file%/*}"
   printf '%s\n' "$file" > "$inputs/$file"

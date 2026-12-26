@@ -9,6 +9,7 @@ app=${PASEO_APP:-}
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 . "$repo/build/msc.sh"
+requires=$(sed 's/^/--requires /' "$repo/packaging/paseo.requires")
 id=$(sh "$SHIPYARD/product-name.sh" identifier paseo)
 [ "$id" = dev.mavergreen.paseo ]
 rel=$(sh "$SHIPYARD/product-name.sh" updater-app paseo)
@@ -25,7 +26,7 @@ sh "$here/archive.sh" "$version" "$work/$archive" "$stage"
 res="$bundle/Contents/Resources"
 pty="$res/app/node_modules/node-pty/prebuilds/darwin-x64"
 MAVERICKS_ALLOW_ARCHS=x86_64 sh "$SHIPYARD/assert_binary_compatible.sh" \
-  "$bundle/Contents/MacOS/Paseo" "$res/node" "$pty/pty.node" "$pty/spawn-helper" \
+  "$bundle/Contents/MacOS/Paseo" "$res/node" "$res"/libnode.*.dylib "$pty/pty.node" "$pty/spawn-helper" \
   "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" "$res/app/node_modules/esbuild/bin/esbuild"
 mkdir -p "$prefix/libexec"
 domain=$(sh "$SHIPYARD/product-name.sh" updater-bundle-id paseo)
@@ -36,7 +37,7 @@ for phase in preflight preinstall postinstall; do
   sh "$here/preflight.sh" "$phase" "$version" > "$work/$phase"
 done
 sh "$SHIPYARD/stage_product.sh" --stage "$stage" --product paseo --name 'Paseo for Mavericks' \
-  --version "$version" --requires openssl35 --scripts-out "$work/scripts" \
+  --version "$version" $requires --scripts-out "$work/scripts" \
   --preflight-hook "$work/preflight" --preinstall-hook "$work/preinstall" \
   --postinstall-hook "$work/postinstall" --updater-app "$updater"
 contents="$stage/$rel/Contents"

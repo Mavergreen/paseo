@@ -25,23 +25,36 @@ test ! -e "$res/.paseo-managed" && test ! -L "$res/.paseo-managed" || exit 1
 test -f "$res/node" && test -x "$res/node" && test ! -L "$res/node" || exit 1
 if [ -f "$res/.paseo-build" ]; then unlink "$res/.paseo-build"; fi
 sh "$here/notices.sh" "$inputs" "$res"
-mkdir "$res/openssl35"
-mkdir "$res/openssl35/lib"
-for lib in libssl.3.dylib libcrypto.3.dylib; do
-  src="$inputs/openssl35/lib/$lib"
+libnode=$(cd "$res" && ls libnode.*.dylib)
+test -f "$res/$libnode" && test ! -L "$res/$libnode" || exit 1
+set -- openssl35/lib/libssl.3.dylib openssl35/lib/libcrypto.3.dylib \
+  libcxx22/lib/libc++.1.dylib libcxx22/lib/libc++abi.1.dylib
+mkdir "$res/openssl35" "$res/libcxx22"
+mkdir "$res/openssl35/lib" "$res/libcxx22/lib"
+for lib do
+  src="$inputs/$lib"
   test -f "$src" && test ! -L "$src" || exit 1
-  install -m 755 "$src" "$res/openssl35/lib/$lib"
+  install -m 755 "$src" "$res/$lib"
 done
-"${INSTALL_NAME_TOOL:?}" -rpath /usr/local/mavergreen/openssl35/lib @loader_path/openssl35/lib "$res/node"
-MAVERICKS_ALLOW_ARCHS=x86_64 sh "$scripts/assert_binary_compatible.sh" "$res/node" \
-  "$res/openssl35/lib/libcrypto.3.dylib" "$res/openssl35/lib/libssl.3.dylib"
+for file in node "$libnode"; do
+  "${INSTALL_NAME_TOOL:?}" -rpath /usr/local/mavergreen/openssl35/lib @loader_path/openssl35/lib \
+    -rpath /usr/local/mavergreen/libcxx22/lib @loader_path/libcxx22/lib "$res/$file"
+done
+for file in node "$libnode" "$@"; do
+  MAVERICKS_ALLOW_ARCHS=x86_64 sh "$scripts/assert_binary_compatible.sh" "$res/$file"
+done
 ln -s "/Applications/$path/bin/paseo" "$bin/paseo"
 sh "$scripts/stage_standalone.sh" "$root" paseo "$version" x86_64 "$archive"
 printf '%s\n' "$version" > "$work/pkg-version"
-ln -s /usr/local/mavergreen/openssl35 "$work/managed"
-sh "$scripts/stage_pkg_from_archive.sh" --repo "$repo" --requires openssl35 \
+requires=$(sed 's/^/--requires /' "$repo/packaging/paseo.requires")
+ln -s /usr/local/mavergreen/openssl35 "$work/openssl35"
+ln -s /usr/local/mavergreen/libcxx22 "$work/libcxx22"
+sh "$scripts/stage_pkg_from_archive.sh" --repo "$repo" $requires \
   --pkg-only "$work/pkg-version=$path/.paseo-managed" \
-  --pkg-only "$work/managed=$path/openssl35" "$archive" "$repo/packaging/paseo.standalone-bundled" "$stage"
-test "$(readlink "$stage/Applications/$path/openssl35")" = /usr/local/mavergreen/openssl35
+  --pkg-only "$work/openssl35=$path/openssl35" --pkg-only "$work/libcxx22=$path/libcxx22" "$archive" "$repo/packaging/paseo.standalone-bundled" "$stage"
+for name in openssl35 libcxx22; do
+  test "$(readlink "$stage/Applications/$path/$name")" = "/usr/local/mavergreen/$name"
+done
 test "$(readlink "$stage/usr/local/mavergreen/paseo/bin/paseo")" = "/Applications/$path/bin/paseo"
 cmp "$res/node" "$stage/Applications/$path/node"
+cmp "$res/$libnode" "$stage/Applications/$path/$libnode"

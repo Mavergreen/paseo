@@ -20,6 +20,7 @@ if [ "$scenario" = standalone ]; then
   app="$archive/paseo-$PASEO_EXPECT_VERSION/Mavericks Paseo.app/Contents"
   test ! -e "$app/Resources/.paseo-managed"
   test ! -L "$app/Resources/openssl35"
+  test ! -L "$app/Resources/libcxx22"
   scenario=default
 fi
 res="$app/Resources"

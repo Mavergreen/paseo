@@ -58,6 +58,7 @@ setup() {
   home="$BATS_TEST_TMPDIR/fixture"
   mkdir -p "$home/packaging/macos" "$home/build" "$home/updater"
   cp packaging/macos/{build_pkg.sh,launcher,preinstall-hook.sh,preflight.sh,guard.py} "$home/packaging/macos/"
+  cp packaging/paseo.requires "$home/packaging/"
   echo '@PASEO_DOMAIN@' > "$home/updater/reopen.sh"
   cp build/msc.sh "$home/build/"
   cat > "$home/packaging/macos/archive.sh" <<'ARCHIVE'

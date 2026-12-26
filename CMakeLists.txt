@@ -63,7 +63,7 @@ endforeach()
 mavericks_assert_binary_compatible(electron-webkit-host)
 add_custom_target(paseo_runtimes ALL
   COMMAND "${CMAKE_COMMAND}" -E env "SHIPYARD_SCRIPTS=${scripts}"
-          "NM=${CMAKE_NM}" "PASEO_SDK=${CMAKE_OSX_SYSROOT}" sh build/runtimes.sh build "${inputs}" "${runtimes}"
+          "NM=${CMAKE_NM}" "INSTALL_NAME_TOOL=${CMAKE_INSTALL_NAME_TOOL}" "PASEO_SDK=${CMAKE_OSX_SYSROOT}" sh build/runtimes.sh build "${inputs}" "${runtimes}"
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" DEPENDS electron-webkit-host VERBATIM)
 add_custom_target(paseo_app ALL
   COMMAND "${CMAKE_COMMAND}" -E env "SHIPYARD_SCRIPTS=${scripts}" "PASEO_VERSION=${PASEO_VERSION}" node build/assemble.cjs "${inputs}" "${runtimes}" "${CMAKE_BINARY_DIR}"

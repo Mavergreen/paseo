@@ -1,0 +1,2 @@
+openssl35>=3.5.10-mavericks.25
+libcxx22>=22.1.8-mavericks.50

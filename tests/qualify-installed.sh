@@ -32,11 +32,14 @@ sudo installer -dumplog -pkg "$pkg" -target / || exit 1
 sh tests/smoke-mavericks.sh || exit 1
 res='/Applications/Mavericks Paseo.app/Contents/Resources'
 test "$(cat "$res/.paseo-managed")" = "$PASEO_EXPECT_VERSION"
-test "$(readlink "$res/openssl35")" = /usr/local/mavergreen/openssl35
+for name in openssl35 libcxx22; do
+  test "$(readlink "$res/$name")" = "/usr/local/mavergreen/$name"
+done
+test ! -e /usr/local/mavergreen/node24
 record=$(mktemp /private/tmp/paseo-original.XXXXXXXX)
 log=$(mktemp /private/tmp/paseo-replacement.XXXXXXXX)
 trap 'rm -f "$record" "$log"' EXIT
-shasum -a 256 "$res/node" "$res/.paseo-managed" /usr/local/mavergreen/bin/paseo >"$record"
+shasum -a 256 "$res/node" "$res"/libnode.*.dylib "$res/.paseo-managed" /usr/local/mavergreen/bin/paseo >"$record"
 start=$(sudo stat -f %z /var/log/install.log)
 if sudo installer -dumplog -pkg "$pkg" -target / >"$log" 2>&1; then
   echo 'Unexpected replacement of installed Paseo'

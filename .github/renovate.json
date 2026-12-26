@@ -59,6 +59,18 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/^components/libcxx22/version$/"
+      ],
+      "matchStrings": [
+        "^VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "Mavergreen/clang-22",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/^components/node24/version$/"
       ],
       "matchStrings": [
@@ -103,6 +115,7 @@
     {
       "matchFileNames": [
         "components/go126/version",
+        "components/libcxx22/version",
         "components/node24/version",
         "components/openssl35/version"
       ],

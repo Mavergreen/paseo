@@ -35,6 +35,10 @@ cp components/openssl35/version good
 echo VERSION=3.5.0-mavericks.1 >components/openssl35/version
 reject 'incomplete'
 cp good components/openssl35/version
+cp components/libcxx22/version good
+echo VERSION=22.1.8-mavericks.1 >components/libcxx22/version
+reject 'incomplete'
+cp good components/libcxx22/version
 python3 - <<'HOST'
 from pathlib import Path
 import runpy
@@ -97,7 +101,15 @@ work.mkdir()
 cmd = module["openssl_command"](go, work / "mirror")
 assert Path(cmd[1]).name == "fetch_product_tar.sh"
 assert cmd[2:] == ["--platform", "macos-universal", "--thin", "x86_64", "openssl35", go["VERSION"]]
-print("PASS Go host selection and OpenSSL archive pins")
+go = module["pins"]("libcxx22", VERSION=module["PORT"], SUMS_SHA256=module["SHA"],
+                    LICENSE_SHA256=module["SHA"])
+expected = "libcxx22-" + go["VERSION"] + "-macos-x86_64.tar.gz"
+work = Path("cxx")
+work.mkdir()
+cmd = module["libcxx_command"](go, work / "mirror")
+assert Path(cmd[1]).name == "fetch_product_tar.sh"
+assert cmd[2:] == ["--platform", "macos-x86_64", "libcxx22", go["VERSION"]]
+print("PASS Go host selection, OpenSSL and libcxx22 archive pins")
 HOST
 echo stale >cache/Paseo.zip
 reject 'not the pinned'

@@ -77,8 +77,12 @@ manifest = plist(prefix + '/mavergreen.plist')
 require(manifest['identifier'] == identifier and manifest['product'] == 'paseo'
         and sorted(manifest['outside']) == sorted([app, updater, agent])
         and manifest['group'] == 'paseo' and manifest['line'] == ''
-        and manifest['exports-exclude'] == [] and manifest['requires'] == ['openssl35']
+        and manifest['exports-exclude'] == []
         and manifest['replaces'] == {} and manifest['generated'] == [], 'unknown manifest')
+requires = sorted(entry.split('>=')[0] for entry in manifest['requires'])
+# spec: releases through 0.22.4-mavericks.11 require openssl35 alone and must stay upgradable.
+require(requires == ['libcxx22', 'openssl35'] or phase != 'postinstall' and requires == ['openssl35'],
+        'unknown manifest')
 version = manifest['version']
 require(re.match(r'^[0-9]+(?:\.[0-9]+)*(?:-mavericks\.[0-9]+)?\Z', version), 'invalid version')
 data = (version + '\n').encode('ascii')
@@ -101,7 +105,8 @@ for entry in ['dist/main.js', 'dist/daemon/node-entrypoint-runner.js',
               'node_modules/@getpaseo/server/dist/server/server/daemon-worker.js']:
     trusted(resources + '/app.asar/' + entry)
 matches(resources + '/.paseo-managed', data)
-link(resources + '/openssl35', '/usr/local/mavergreen/openssl35')
+for name in requires:
+    link(resources + '/' + name, '/usr/local/mavergreen/' + name)
 link(prefix + '/bin/paseo', '/' + resources + '/bin/paseo')
 require(os.listdir(prefix + '/bin') == ['paseo'] and os.listdir(prefix + '/libexec') == ['reopen'],
         'unknown files in package prefix')

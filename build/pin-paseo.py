@@ -77,6 +77,15 @@ SCHEMAS = {
         ],
         {"VERSION"},
     ),
+    "components/libcxx22/version": (
+        [
+            ("VERSION", PORT),
+            ("SHA256", SHA),
+            ("SUMS_SHA256", SHA),
+            ("LICENSE_SHA256", SHA),
+        ],
+        {"VERSION"},
+    ),
 }
 
 
@@ -293,6 +302,7 @@ def allowed_mutations(base_ref="origin/main"):
     for path, extra_keys in [
         ("components/openssl35/version", {"SHA256", "SUMS_SHA256"}),
         ("components/node24/version", {"SHA256", "SUMS_SHA256"}),
+        ("components/libcxx22/version", {"SHA256", "SUMS_SHA256"}),
         ("components/go126/version", {"SHA256", "SUMS_SHA256", "LINUX_SHA256", "ARM64_SHA256"}),
     ]:
         h = parse_kv(git_show("HEAD", path), path)
@@ -345,7 +355,7 @@ def resolve_all(base_ref="origin/main"):
         if old["SHA256"] != digest:
             updates["components/paseo/version"] = {"SHA256": digest}
 
-    # 2. Mavergreen releases: openssl35, node24, go126
+    # 2. Mavergreen releases: openssl35, node24, libcxx22, go126
     mg_specs = [
         (
             "components/openssl35/version",
@@ -358,6 +368,12 @@ def resolve_all(base_ref="origin/main"):
             "nodejs-24",
             lambda v: {"SHA256": f"nodejs-{v}.pkg"},
             lambda u: f"https://raw.githubusercontent.com/nodejs/node/v{u}/LICENSE",
+        ),
+        (
+            "components/libcxx22/version",
+            "clang-22",
+            lambda v: {"SHA256": f"libcxx22-{v}-macos-x86_64.tar.gz"},
+            lambda u: f"https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-{u}/libcxx/LICENSE.TXT",
         ),
         (
             "components/go126/version",

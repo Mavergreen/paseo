@@ -7,7 +7,7 @@ Unofficial community port, not affiliated with Paseo.
 ## What you need
 
 - [AquaWebKit](https://github.com/Wowfunhappy/WebKit/releases), a modern WebKit for 10.9. The installer refuses to continue without it. Install only its "WebKit Frameworks" choice if you want to keep your Safari.
-- For the `.pkg` installer, Mavergreen’s [`openssl35`](https://github.com/Mavergreen/openssl35/releases/latest) package. (The standalone `.tar.gz` archive bundles OpenSSL.)
+- For the `.pkg` installer, Mavergreen’s [`openssl35`](https://github.com/Mavergreen/openssl35/releases/latest) package and the `libcxx22` package from [clang-22](https://github.com/Mavergreen/clang-22/releases/latest). (The standalone `.tar.gz` archive bundles both.)
 
 ## How to use
 

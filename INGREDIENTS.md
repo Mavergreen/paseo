@@ -6,8 +6,9 @@
 | Intel ZIP checksum | Bound to the bundle version | `components/paseo/version` |
 | Electron-Converter | AppKit host source and conversion scripts | `components/electron-converter/version` |
 | Clang 22 | Mach-O inspection and compatibility checks | `components/clang22/version` |
-| Node 24 | Target daemon and desktop runtime | `components/node24/version` |
+| Node 24 | Target daemon and desktop runtime, `bin/node` with its `libnode` | `components/node24/version` |
 | OpenSSL 3.5 | Intel libraries bundled in the standalone app and supplied by the managed dependency after installation | `components/openssl35/version` |
+| libcxx22 | The C++ library Node uses, bundled in the standalone app and supplied by the managed dependency after installation; its tag is a clang-22 release | `components/libcxx22/version` |
 | Go 1.26 | Linux x86_64 or Apple Silicon cross compiler, or native Intel Mac compiler for shipped esbuild | `components/go126/version` |
 | esbuild and golang.org/x/sys | Target JavaScript build tool and its module, at the esbuild version upstream Paseo bundles | `components/esbuild/version` |
 | node-pty and node-addon-api | Terminal addon source and headers | `components/node-pty/version` |
@@ -15,7 +16,25 @@
 esbuild follows upstream Paseo, which ships esbuild's JavaScript API at one version; that API refuses to start a binary of any other version, and plugins compile through it. So Renovate does not track esbuild on its own. A Paseo update that moves its bundled esbuild fails the build in `packaging/desktop.cjs`, naming the `VERSION` to set, and the pins bot refreshes the hashes.
 
 Shipyard supplies the SDK and compatibility checks. The build also requires
-host Node and Python with the tarfile data filter. The target needs openssl35 and user-installed AquaWebKit.
+host Node and Python with the tarfile data filter. The target needs openssl35, libcxx22 and user-installed AquaWebKit.
+
+## Node inside the app
+
+The app carries `node` and `libnode` side by side in `Contents/Resources`, both from the one pinned nodejs-24
+package, in the pkg as well as the standalone archive. The pkg does not require node24, so updating node24
+cannot change the Node under a running Paseo, and Paseo always runs the Node it was tested with. The cost is
+that a Node security fix reaches Paseo users only through a Paseo release, so a node24 bump must not sit.
+
+openssl35 and libcxx22 sit beside them: folders in the archive, links to the installed products in the pkg.
+`packaging/macos/archive.sh` points Node's library search paths at them with install_name_tool.
+`packaging/paseo.requires` holds the pkg's floors, which `build/check-floors.py` compares with the pinned
+node24's own `requires`; a node24 bump that raises one fails the build until Paseo's follows.
+
+Node's startup snapshot is not carried: nodejs-24 generates `lib/node/startup.blob` on the Mac it is installed
+on, so its package holds none, and Node starts without it.
+
+Revisit when nodejs-24 publishes a standalone archive with relative library search paths: bundle that and drop
+the install_name_tool step.
 
 ## Redistribution review for Paseo 0.21.5
 
@@ -76,6 +95,7 @@ returned 0.16.47. The other versions below come from the bundled
 - electron-converter: components/electron-converter/version
 - esbuild: components/esbuild/version
 - go126: components/go126/version
+- libcxx22: components/libcxx22/version
 - node-pty: components/node-pty/version
 - node24: components/node24/version
 - openssl35: components/openssl35/version
@@ -102,6 +122,8 @@ returned 0.16.47. The other versions below come from the bundled
   delete the edit; `tests/attachment-bytes.sh` sends its bytes through JSON and goes with it.
 
 ## Conformance deviations
+
+- standalone-install-name:*/libcxx22/lib/libc++abi.1.dylib: libcxx22 keeps libc++abi's absolute install name so a process loads one libc++abi, and its companion loads it through @loader_path. Retire with clang-22's own deviation of the same name.
 
 ## External prerequisites
 

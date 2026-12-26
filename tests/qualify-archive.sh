@@ -11,8 +11,12 @@ tar -xzf "$1" -C "$work/path with spaces"
 root="$work/path with spaces/paseo-$2"
 app="$root/Mavericks Paseo.app"
 res="$app/Contents/Resources"
-test ! -L "$res/openssl35"
-test -f "$res/openssl35/lib/libssl.3.dylib"
+for name in openssl35 libcxx22; do
+  test -d "$res/$name/lib" && test ! -L "$res/$name"
+done
+for name in node24 openssl35 libcxx22; do
+  test ! -e "/usr/local/mavergreen/$name" || { echo "$name is installed, so this cannot show the archive stands alone"; exit 1; }
+done
 test ! -e "$res/.paseo-managed"
 test -L "$root/bin/paseo"
 test "$(sh tests/lib/offline.sh "$root/bin/paseo" --version)" = "$(cat UPSTREAM_VERSION)"

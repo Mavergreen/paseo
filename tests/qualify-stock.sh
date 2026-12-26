@@ -19,7 +19,7 @@ absent() {
 absent
 sh tests/qualify-archive.sh "dist/paseo-$PASEO_EXPECT_VERSION-macos-x86_64.tar.gz" "$PASEO_EXPECT_VERSION"
 sh deps/install.sh
-test -f /usr/local/mavergreen/openssl35/mavergreen.plist
+for name in openssl35 libcxx22; do test -f "/usr/local/mavergreen/$name/mavergreen.plist"; done
 absent
 log=$(mktemp /private/tmp/paseo-install.XXXXXXXX)
 trap 'rm -f "$log"' EXIT

@@ -95,7 +95,7 @@ def unpack_zip(archive, links, dest):
 def package(short, repo, pin, asset, mirror, *, archive_platform=None):
     release = f"Mavergreen/{repo}/releases/download/{pin['VERSION']}"
     url = "https://github.com/" + release
-    digest = pin[{None: "SHA256", "macos-universal": "SHA256", "linux-x86_64": "LINUX_SHA256", "macos-arm64": "ARM64_SHA256"}[archive_platform]]
+    digest = pin[{None: "SHA256", "macos-universal": "SHA256", "macos-x86_64": "SHA256", "linux-x86_64": "LINUX_SHA256", "macos-arm64": "ARM64_SHA256"}[archive_platform]]
     sums = fetch(mirror.parent, repo + ".sums", url + "/SHA256SUMS", pin["SUMS_SHA256"])
     if [row.split()[0] for row in sums.read_text().splitlines()
             if row.split()[1:] in ([asset], ["*" + asset])] != [digest]:
@@ -115,6 +115,11 @@ def package(short, repo, pin, asset, mirror, *, archive_platform=None):
 def openssl_command(pin, mirror):
     asset = "openssl35-" + pin["VERSION"] + "-macos-universal.tar.gz"
     return package("openssl35", "openssl-35", pin, asset, mirror, archive_platform="macos-universal")
+
+
+def libcxx_command(pin, mirror):
+    asset = "libcxx22-" + pin["VERSION"] + "-macos-x86_64.tar.gz"
+    return package("libcxx22", "clang-22", pin, asset, mirror, archive_platform="macos-x86_64")
 
 
 def build_machine(host, machine):
@@ -172,6 +177,7 @@ def prepare(stage, work):
     node = pins("node24", VERSION=PORT, SUMS_SHA256=SHA, LICENSE_SHA256=SHA)
     go = pins("go126", VERSION=PORT, SUMS_SHA256=SHA, LINUX_SHA256=SHA, ARM64_SHA256=SHA)
     ssl = pins("openssl35", VERSION=PORT, SUMS_SHA256=SHA, LICENSE_SHA256=SHA)
+    cxx = pins("libcxx22", VERSION=PORT, SUMS_SHA256=SHA, LICENSE_SHA256=SHA)
     url = f"https://github.com/getpaseo/paseo/releases/download/v{version}/Paseo-{version}-x64.zip"
     with zipfile.ZipFile(fetch(work, "Paseo.zip", url, paseo["SHA256"])) as archive:
         links = check_zip(archive)
@@ -203,11 +209,13 @@ def prepare(stage, work):
         node_cmd = package("node24", "nodejs-24", node, "nodejs-" + node["VERSION"] + ".pkg", mirror)
         go_cmd = go_command(go, mirror, sys.platform, build_machine(sys.platform, platform.machine()))
         ssl_cmd = openssl_command(ssl, mirror)
+        cxx_cmd = libcxx_command(cxx, mirror)
         notices = stage / "notices"
         notices.mkdir()
         for name, pin, template in [
             ("node24", node, "nodejs/node/v{}/LICENSE"),
             ("openssl35", ssl, "openssl/openssl/openssl-{}/LICENSE.txt"),
+            ("libcxx22", cxx, "llvm/llvm-project/llvmorg-{}/libcxx/LICENSE.TXT"),
         ]:
             upstream = pin["VERSION"].split("-")[0]
             url = "https://raw.githubusercontent.com/" + template.format(upstream)
@@ -222,7 +230,8 @@ def prepare(stage, work):
     prepare_pty(stage)
     env = dict(os.environ, MAVERGREEN_RELEASES=mirror.as_uri(), MAVERGREEN_PKG_CACHE=str(work / "pkg"),
                MAVERGREEN_TAR_CACHE=str(work / "tar"))
-    for cmd, name in [(node_cmd, "node24"), (go_cmd, "go126"), (ssl_cmd, "openssl35")]:
+    for cmd, name in [(node_cmd, "node24"), (go_cmd, "go126"), (ssl_cmd, "openssl35"),
+                      (cxx_cmd, "libcxx22")]:
         subprocess.run(cmd + [str(stage / name)], env=env, check=True)
 
 

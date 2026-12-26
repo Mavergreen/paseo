@@ -44,7 +44,7 @@ trap 'rm -rf "$dir"' EXIT
 original="$inputs/upstream/Paseo.app/Contents/Resources"
 snapshot_inputs() {
   node --input-type=module - "$inputs/upstream" "$inputs/converter" \
-    "$runtimes/node" "$runtimes/esbuild" "$runtimes/electron-webkit-host" "$runtimes/pty.node" "$runtimes/spawn-helper" <<'JS'
+    "$runtimes/node" "$runtimes"/libnode.*.dylib "$runtimes/esbuild" "$runtimes/electron-webkit-host" "$runtimes/pty.node" "$runtimes/spawn-helper" <<'JS'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 async function snapshot(path) {
@@ -86,6 +86,7 @@ for pass in one two; do
   sh tests/lib/offline.sh "$(command -v node)" tests/desktop/quit.cjs "$res"
   cmp "$app/Contents/MacOS/Paseo" "$runtimes/electron-webkit-host"
   cmp "$res/node" "$runtimes/node"
+  cmp "$res"/libnode.*.dylib "$runtimes"/libnode.*.dylib
   cmp "$res/app/node_modules/@esbuild/darwin-x64/bin/esbuild" "$runtimes/esbuild"
   cmp "$res/app/node_modules/esbuild/bin/esbuild" "$runtimes/esbuild"
   for name in pty.node spawn-helper; do

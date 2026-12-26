@@ -160,8 +160,9 @@ jobs:
       - name: Fetch the runtime dependency closure
         run: |
           ssl=$(sed -n 's/^VERSION=//p' components/openssl35/version)
-          test -n "$ssl"
-          sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@$ssl"
+          cxx=$(sed -n 's/^VERSION=//p' components/libcxx22/version)
+          test -n "$ssl" && test -n "$cxx"
+          sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps "openssl35@$ssl" "libcxx22@$cxx"
           cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
           chmod +x guest-checks/sparkle-check
       - uses: Mavergreen/mavericks-vm@v1
