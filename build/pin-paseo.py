@@ -372,7 +372,7 @@ def resolve_all(base_ref="origin/main"):
         (
             "components/libcxx22/version",
             "clang-22",
-            lambda v: {"SHA256": f"libcxx22-{v}-macos-x86_64.tar.gz"},
+            lambda v: {"SHA256": f"libcxx22-{v}-macos-universal.tar.gz"},
             lambda u: f"https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-{u}/libcxx/LICENSE.TXT",
         ),
         (

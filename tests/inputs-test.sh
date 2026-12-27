@@ -103,12 +103,12 @@ assert Path(cmd[1]).name == "fetch_product_tar.sh"
 assert cmd[2:] == ["--platform", "macos-universal", "--thin", "x86_64", "openssl35", go["VERSION"]]
 go = module["pins"]("libcxx22", VERSION=module["PORT"], SUMS_SHA256=module["SHA"],
                     LICENSE_SHA256=module["SHA"])
-expected = "libcxx22-" + go["VERSION"] + "-macos-x86_64.tar.gz"
+expected = "libcxx22-" + go["VERSION"] + "-macos-universal.tar.gz"
 work = Path("cxx")
 work.mkdir()
 cmd = module["libcxx_command"](go, work / "mirror")
 assert Path(cmd[1]).name == "fetch_product_tar.sh"
-assert cmd[2:] == ["--platform", "macos-x86_64", "libcxx22", go["VERSION"]]
+assert cmd[2:] == ["--platform", "macos-universal", "--thin", "x86_64", "libcxx22", go["VERSION"]]
 print("PASS Go host selection, OpenSSL and libcxx22 archive pins")
 HOST
 echo stale >cache/Paseo.zip
