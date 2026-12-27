@@ -95,7 +95,7 @@ def unpack_zip(archive, links, dest):
 def package(short, repo, pin, asset, mirror, *, archive_platform=None):
     release = f"Mavergreen/{repo}/releases/download/{pin['VERSION']}"
     url = "https://github.com/" + release
-    digest = pin[{None: "SHA256", "macos-universal": "SHA256", "macos-x86_64": "SHA256", "linux-x86_64": "LINUX_SHA256", "macos-arm64": "ARM64_SHA256"}[archive_platform]]
+    digest = pin[{None: "SHA256", "macos-universal": "SHA256", "linux-x86_64": "LINUX_SHA256", "macos-arm64": "ARM64_SHA256"}[archive_platform]]
     sums = fetch(mirror.parent, repo + ".sums", url + "/SHA256SUMS", pin["SUMS_SHA256"])
     if [row.split()[0] for row in sums.read_text().splitlines()
             if row.split()[1:] in ([asset], ["*" + asset])] != [digest]:
@@ -118,8 +118,8 @@ def openssl_command(pin, mirror):
 
 
 def libcxx_command(pin, mirror):
-    asset = "libcxx22-" + pin["VERSION"] + "-macos-x86_64.tar.gz"
-    return package("libcxx22", "clang-22", pin, asset, mirror, archive_platform="macos-x86_64")
+    asset = "libcxx22-" + pin["VERSION"] + "-macos-universal.tar.gz"
+    return package("libcxx22", "clang-22", pin, asset, mirror, archive_platform="macos-universal")
 
 
 def build_machine(host, machine):
