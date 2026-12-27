@@ -115,6 +115,14 @@ returned 0.16.47. The other versions below come from the bundled
 
 ## Carried workarounds
 
+- `packaging/desktop.cjs` skips Paseo's Chromium compositor watchdog on AquaWebKit.
+  In the installed .12 app's Contents/Resources, `grep -nE 'FRAME_PROBE_INTERVAL_MS|isVisible|isMinimized' app/dist/window/compositor-watchdog/index.js`
+  showed a 2000 ms probe checking window state. `grep -n 'window.state' runtime/electron/browser-window.js`
+  showed `callSync`. Under IPC backpressure these polls can stall the main process
+  (Paseo queue item 14). Remove the edit and the watchdog assertion in
+  `tests/conversion-test.sh` when upstream drops the watchdog or the replacement
+  runtime passes the queued backpressure regression with the watchdog enabled.
+
 - `packaging/app-region-shim.js` maps React's `style.WebkitAppRegion` onto
   `-webkit-dashboard-region`, which is what the title bar's drag area sets. Electron-Converter's runtime
   mirrors only `webkitAppRegion`. Exit: Recaulk's Electron runtime, which replaces Electron-Converter,

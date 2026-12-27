@@ -108,6 +108,10 @@ for pass in one two; do
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const [inputs,res] = process.argv.slice(2)
+const main = fs.readFileSync(res+'/app/dist/main.js', 'utf8')
+assert.doesNotMatch(main, /setupDarwinCompositorWatchdog/)
+assert.match(main, /reloadWhenRendererExits\)\(mainWindow\)/)
+assert.match(main, /setupWindowResizeEvents\)\(mainWindow\)/)
 const asar = require(inputs+'/converter/src/asar.js')
 const archive = asar.readArchive(inputs+'/upstream/Paseo.app/Contents/Resources/app.asar')
 const agent = 'node_modules/@getpaseo/server/dist/server/server/agent/'

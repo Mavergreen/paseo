@@ -41,7 +41,11 @@ function patch(res) {
   const replacement = replacements.get(require('node:crypto').createHash('sha256').update(original).digest('hex'))
   if (!replacement) throw Error('Unexpected desktop protocol handler')
   fs.copyFileSync(__dirname+'/assets.cjs',res+'/app/dist/mavericks-assets.cjs')
-  edit(main, [[original, replacement]])
+  // spec: INGREDIENTS.md "Carried workarounds" (Chromium compositor watchdog)
+  edit(main, [
+    [original, replacement],
+    ['    (0, index_js_2.setupDarwinCompositorWatchdog)(mainWindow);\n', '']
+  ])
   edit(res+'/app/dist/daemon/runtime-paths.js', [
     ['"app.asar.unpacked", "dist"', '"app.asar", "dist"']
   ])
