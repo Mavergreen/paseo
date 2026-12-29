@@ -83,6 +83,7 @@ for pass in one two; do
   grep -Fq 'Modified by Mavergreen for Mavericks.' "$app/Contents/Info.plist"
   grep -Fl 'Modified by Mavergreen for Mavericks.' "$res"/app-dist/_expo/static/js/web/*.js >/dev/null
   sh tests/lib/offline.sh "$(command -v node)" tests/desktop/quit.cjs "$res"
+  node tests/desktop/channel.cjs "$res"
   cmp "$app/Contents/MacOS/Paseo" "$runtimes/electron-webkit-host"
   cmp "$res/node" "$runtimes/node"
   cmp "$res"/libnode.*.dylib "$runtimes"/libnode.*.dylib

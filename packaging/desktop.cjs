@@ -154,6 +154,180 @@ function assemble(inputs, runtimes, output, tmp) {
   ctx.channel.on('event:app.beforeQuit', requestQuit);`],
     ["quit: () => ctx.channel.post('app.quit', {}),", "quit: requestQuit,"]
   ])
+  // spec: INGREDIENTS.md "Carried workarounds" (IPC callSync backpressure)
+  edit(converter+'/runtime/js/channel.js', [
+    ["const { EventEmitter } = require('events');",
+     `const { EventEmitter } = require('events');
+const { StringDecoder } = require('string_decoder');
+
+const SLEEP_ARRAY = new Int32Array(new SharedArrayBuffer(4));`],
+    [`    this.fd = fd;
+    this.deferred = [];`,
+     `    this.fd = fd;
+    this.deferred = [];
+    this.syncDepth = 0;
+    this.syncWaiters = new Map();
+    this.decoder = new StringDecoder('utf8');`],
+    [`  onData(chunk) {
+    this.buffer += chunk.toString('utf8');`,
+     `  onData(chunk) {
+    this.buffer += typeof chunk === 'string' ? chunk : this.decoder.write(chunk);`],
+    [`  // A blocking request to the host. Several Electron APIs — clipboard, screen,
+  // systemPreferences, safeStorage — return values synchronously, and cannot be
+  // implemented faithfully on top of an async channel. The socket is paused and
+  // read directly; frames that arrive meanwhile are replayed afterwards so
+  // nothing is lost.
+  callSync(method, payload, timeoutMs = 20000) {
+    const id = this.nextId++;
+    this.write({ t: 'cmd', id, m: method, p: payload || {} });
+    this.socket.pause();
+    const chunk = Buffer.alloc(65536);
+    const deadline = Date.now() + timeoutMs;
+    let result = null;
+    let settled = false;
+    try {
+      while (!settled && Date.now() < deadline) {
+        let read = 0;
+        try {
+          read = fs.readSync(this.fd, chunk, 0, chunk.length, null);
+        } catch (err) {
+          if (err.code === 'EAGAIN') continue;      // nothing ready yet
+          if (err.code === 'EOF') break;
+          throw err;
+        }
+        if (read === 0) break;
+        this.buffer += chunk.slice(0, read).toString('utf8');
+        let index;
+        while ((index = this.buffer.indexOf('\\n')) >= 0) {
+          const line = this.buffer.slice(0, index);
+          this.buffer = this.buffer.slice(index + 1);
+          if (!line) continue;
+          let frame;
+          try { frame = JSON.parse(line); } catch (err) { continue; }
+          if (frame.t === 'res' && frame.id === id) {
+            if (frame.ok) result = frame.r;
+            else console.error(\`[main] sync call \${method} failed: \${frame.e}\`);
+            settled = true;
+          } else if (frame.t === 'call') {
+            // A request the host is itself blocked on. Deferring it would
+            // leave both sides waiting for each other, so it is answered
+            // right here.
+            this.route(frame);
+          } else {
+            this.deferred.push(frame);   // handled once the socket resumes
+          }
+        }
+      }
+    } finally {
+      this.socket.resume();
+      const pending = this.deferred;
+      this.deferred = [];
+      for (const frame of pending) setImmediate(() => this.route(frame));
+    }
+    if (!settled) console.error(\`[main] sync call \${method} timed out\`);
+    this.trace(method, deadline - timeoutMs);
+    return result;
+  }`,
+     `  hasPendingWrites() {
+    if (!this.socket || this.socket.destroyed) return true;
+    if (this.socket.writableLength > 0) return true;
+    const handle = this.socket._handle;
+    return !!(handle && handle.writeQueueSize > 0);
+  }
+
+  // A blocking request to the host. Several Electron APIs — clipboard, screen,
+  // systemPreferences, safeStorage — return values synchronously, and cannot be
+  // implemented faithfully on top of an async channel. The socket is paused and
+  // read directly; frames that arrive meanwhile are replayed afterwards so
+  // nothing is lost.
+  callSync(method, payload, timeoutMs = 20000) {
+    const startedAt = Date.now();
+    // If async writes are still queued on this socket, a synchronous wait
+    // blocks libuv from flushing them so the host can never receive this
+    // command until the timeout expires. Bail out immediately so the event
+    // loop can drain the write queue instead of livelocking.
+    if (this.hasPendingWrites()) {
+      if (process.env.EH_DEBUG)
+        console.error(\`[main] sync call \${method} skipped: socket write queue busy\`);
+      this.trace(method, startedAt);
+      return null;
+    }
+    const id = this.nextId++;
+    this.write({ t: 'cmd', id, m: method, p: payload || {} });
+    if (this.hasPendingWrites()) {
+      if (process.env.EH_DEBUG)
+        console.error(\`[main] sync call \${method} skipped: command queued on backpressured socket\`);
+      this.trace(method, startedAt);
+      return null;
+    }
+    if (this.syncDepth === 0) this.socket.pause();
+    this.syncDepth++;
+    this.syncWaiters.set(id, null);
+    const chunk = Buffer.alloc(65536);
+    const deadline = startedAt + timeoutMs;
+    let result = null;
+    let settled = false;
+    const consumeReply = (frame) => {
+      if (frame.ok) result = frame.r;
+      else console.error(\`[main] sync call \${method} failed: \${frame.e}\`);
+      settled = true;
+    };
+    try {
+      while (!settled && Date.now() < deadline) {
+        const queued = this.syncWaiters.get(id);
+        if (queued) { consumeReply(queued); break; }
+        let read = 0;
+        try {
+          read = fs.readSync(this.fd, chunk, 0, chunk.length, null);
+        } catch (err) {
+          if (err.code === 'EAGAIN') {
+            const remaining = deadline - Date.now();
+            if (remaining > 0) Atomics.wait(SLEEP_ARRAY, 0, 0, Math.min(2, remaining));
+            continue;
+          }
+          if (err.code === 'EOF') break;
+          throw err;
+        }
+        if (read === 0) break;
+        this.buffer += this.decoder.write(chunk.subarray(0, read));
+        let index;
+        while ((index = this.buffer.indexOf('\\n')) >= 0) {
+          const line = this.buffer.slice(0, index);
+          this.buffer = this.buffer.slice(index + 1);
+          if (!line) continue;
+          let frame;
+          try { frame = JSON.parse(line); } catch (err) { continue; }
+          if (frame.t === 'res' && frame.id === id) {
+            consumeReply(frame);
+          } else if (frame.t === 'res' && this.syncWaiters.has(frame.id)) {
+            this.syncWaiters.set(frame.id, frame);
+          } else if (frame.t === 'call') {
+            // A request the host is itself blocked on. Deferring it would
+            // leave both sides waiting for each other, so it is answered
+            // right here.
+            this.route(frame);
+            const arrived = this.syncWaiters.get(id);
+            if (!settled && arrived) consumeReply(arrived);
+          } else {
+            this.deferred.push(frame);   // handled once the socket resumes
+          }
+        }
+      }
+    } finally {
+      this.syncWaiters.delete(id);
+      this.syncDepth--;
+      if (this.syncDepth === 0) {
+        this.socket.resume();
+        const pending = this.deferred;
+        this.deferred = [];
+        for (const frame of pending) setImmediate(() => this.route(frame));
+      }
+    }
+    if (!settled) console.error(\`[main] sync call \${method} timed out\`);
+    this.trace(method, startedAt);
+    return result;
+  }`]
+  ])
   function install(source, target) {
     fs.accessSync(source, fs.constants.X_OK)
     fs.mkdirSync(path.dirname(target), {recursive:true})

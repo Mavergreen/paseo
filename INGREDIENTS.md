@@ -115,6 +115,20 @@ returned 0.16.47. The other versions below come from the bundled
 
 ## Carried workarounds
 
+- `packaging/desktop.cjs` patches Electron-Converter's `runtime/js/channel.js`
+  so `callSync` bails out returning `null` when the IPC socket has pending
+  async writes (`writableLength > 0` or `_handle.writeQueueSize > 0`), sleeps
+  2 ms via `Atomics.wait` on `EAGAIN` instead of busy-spinning at 100% CPU,
+  decodes chunks with `StringDecoder`, and tracks `syncDepth`/`syncWaiters` for
+  re-entrant calls. Without it, periodic `callSync` callers (such as Paseo's
+  5 s `desktop_get_system_idle_time` poll) queue behind >8 KB `window.send`
+  writes on 10.9's default 8,192-byte `AF_UNIX` buffer and block libuv from
+  flushing them, pegging the Node main process at 100% CPU and expiring the
+  daemon lease (Paseo queue item 14). Exit: Electron-Converter ships the shared
+  IPC backpressure fix or Recaulk's Electron runtime replaces Electron-Converter;
+  then delete the edit, `tests/desktop/channel.cjs`, and its line in
+  `tests/conversion-test.sh`.
+
 - `packaging/desktop.cjs` skips Paseo's Chromium compositor watchdog on AquaWebKit.
   In the installed .12 app's Contents/Resources, `grep -nE 'FRAME_PROBE_INTERVAL_MS|isVisible|isMinimized' app/dist/window/compositor-watchdog/index.js`
   showed a 2000 ms probe checking window state. `grep -n 'window.state' runtime/electron/browser-window.js`
