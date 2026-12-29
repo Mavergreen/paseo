@@ -25,7 +25,7 @@ module.exports = function prepareUpdate({status, idle, settings, stop, dialog, v
       if (running) {
         if (!latest.desktopManaged || latest.pid !== current.pid ||
             latest.startedAt !== current.startedAt || latest.version !== current.version ||
-            !await managed() || !await idle(latest) || !await valid(ticket)) return
+            !await managed() || !await valid(ticket)) return
         const result = await stop(current)
         if (result.status !== 'stopped') return
       }

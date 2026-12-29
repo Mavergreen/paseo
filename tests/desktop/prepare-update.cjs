@@ -48,10 +48,11 @@ async function run(){
     assert.equal(await idle(client,'another'),false)
   }
   await test({concurrent:true},['stop','allowed','exit'])
+  await test({work:true},['stop','allowed','exit'])
   await test({},['allowed','exit'],{status:'stopped'})
   await test({status:'running'},[],{status:'stopped'})
   for(const change of [{pid:1},{startedAt:3},{home:'/other'},{version:'new'},{disabled:true},
-    {cancel:true},{work:true},{expired:true},{desktopManaged:false},{status:'starting'}]) await test(change)
+    {cancel:true},{expired:true},{desktopManaged:false},{status:'starting'}]) await test(change)
   for(const initial of [{desktopManaged:false},{status:'starting'},{status:'errored'},{pid:0}])
     await test({},[],initial)
   await test({error:true},['stop'])
