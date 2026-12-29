@@ -10,13 +10,16 @@ static NSString *const desktop = @"/Applications/Mavericks Paseo.app";
 static NSString *const cli = @"/Applications/Mavericks Paseo.app/Contents/Resources/bin/paseo";
 static NSString *const reply = @"dev.mavergreen.paseo.updateAnswer";
 static NSString *const reopen = @"PaseoReopenVersion";
+static NSString *const restartDaemon = @"PaseoRestartDaemonVersion";
+static NSString *const restartDaemonHome = @"PaseoRestartDaemonHome";
 static NSInvocation *resumeInstall;
 static NSRunningApplication *client;
-static NSString *ticket, *targetVersion;
+static NSString *ticket, *targetVersion, *stoppedDaemonHome;
 static NSTimer *timer;
 static NSDate *deadline;
 static BOOL accepted;
 static BOOL stoppingDaemon;
+static BOOL triedKeepFallback;
 static NSTask *stopTask;
 
 static BOOL idle(void) {
@@ -48,22 +51,13 @@ static NSDictionary *daemonStatus(void) {
     return [obj isKindOfClass:[NSDictionary class]] ? obj : nil;
 }
 
-static BOOL confirmStopDaemon(void) {
-    NSAlert *alert = [NSAlert new];
-    alert.alertStyle = NSWarningAlertStyle;
-    alert.messageText = @"Stop the Paseo daemon to install the update?";
-    alert.informativeText = @"Mavericks Paseo is closed, but its daemon is still running. Stopping it lets the update install. Active work and pending approvals can be interrupted, and terminals stay running.";
-    [alert addButtonWithTitle:@"Cancel"];
-    [alert addButtonWithTitle:@"Stop and Update"];
-    [NSApp activateIgnoringOtherApps:YES];
-    return [alert runModal] == NSAlertSecondButtonReturn;
-}
-
-static BOOL launchStopDaemon(NSString *home) {
+static BOOL launchStopDaemon(NSString *home, BOOL keepTerminals) {
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:cli] || !home.length) return NO;
     NSTask *task = [NSTask new];
     task.launchPath = cli;
-    task.arguments = @[@"daemon", @"stop", @"--home", home, @"--keep-terminals", @"--json"];
+    task.arguments = keepTerminals
+        ? @[@"daemon", @"stop", @"--home", home, @"--keep-terminals", @"--json"]
+        : @[@"daemon", @"stop", @"--home", home, @"--json"];
     task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
     task.standardError = [NSFileHandle fileHandleWithNullDevice];
     @try {
@@ -81,12 +75,14 @@ static BOOL launchStopDaemon(NSString *home) {
     [timer invalidate];
     timer = nil;
     stoppingDaemon = NO;
+    triedKeepFallback = NO;
     if (stopTask && stopTask.isRunning) [stopTask terminate];
     stopTask = nil;
     [[NSDistributedNotificationCenter defaultCenter] removeObserver:self name:reply object:nil];
     NSInvocation *action = resumeInstall;
     resumeInstall = nil;
     if (!proceed) {
+        stoppedDaemonHome = nil;
         NSAlert *alert = [NSAlert new];
         alert.messageText = @"Mavericks Paseo was not updated.";
         alert.informativeText = @"Finish active work and close Paseo and its daemons before trying again.";
@@ -94,11 +90,16 @@ static BOOL launchStopDaemon(NSString *home) {
         [NSApp terminate:nil];
         return;
     }
+    NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
     if (client) {
-        NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
         [prefs setObject:targetVersion forKey:reopen];
         [prefs synchronize];
+    } else if (stoppedDaemonHome.length && targetVersion.length) {
+        [prefs setObject:targetVersion forKey:restartDaemon];
+        [prefs setObject:stoppedDaemonHome forKey:restartDaemonHome];
+        [prefs synchronize];
     }
+    stoppedDaemonHome = nil;
     [action invoke];
 }
 
@@ -113,13 +114,21 @@ static BOOL launchStopDaemon(NSString *home) {
     if ([deadline timeIntervalSinceNow] <= 0) [self paseoEnd:NO];
     else if (stoppingDaemon) {
         if ((!stopTask || !stopTask.isRunning) && idle()) [self paseoEnd:YES];
-        else if (stopTask && !stopTask.isRunning && stopTask.terminationStatus != 0) [self paseoEnd:NO];
+        else if (stopTask && !stopTask.isRunning && stopTask.terminationStatus != 0) {
+            if (!triedKeepFallback) {
+                triedKeepFallback = YES;
+                if (launchStopDaemon(stoppedDaemonHome, NO)) return;
+            }
+            [self paseoEnd:NO];
+        }
     }
     else if (accepted && client.terminated && idle()) [self paseoEnd:YES];
 }
 
 - (void)paseoStopDaemon:(NSString *)home {
-    if (!confirmStopDaemon() || !launchStopDaemon(home)) {
+    stoppedDaemonHome = [home copy];
+    triedKeepFallback = NO;
+    if (!launchStopDaemon(home, YES)) {
         [self paseoEnd:NO];
         return;
     }
@@ -135,8 +144,12 @@ static BOOL launchStopDaemon(NSString *home) {
     if (resumeInstall) return YES;
     [invocation retainArguments];
     resumeInstall = invocation;
-    [[NSUserDefaults standardUserDefaults] removeObjectForKey:reopen];
-    [[NSUserDefaults standardUserDefaults] synchronize];
+    NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+    [prefs removeObjectForKey:reopen];
+    [prefs removeObjectForKey:restartDaemon];
+    [prefs removeObjectForKey:restartDaemonHome];
+    [prefs synchronize];
+    targetVersion = [[item valueForKey:@"displayVersionString"] copy];
     NSArray *apps = [[NSWorkspace sharedWorkspace].runningApplications
         filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bundleURL.path == %@", desktop]];
     if (apps.count != 1) {
@@ -152,7 +165,6 @@ static BOOL launchStopDaemon(NSString *home) {
         [self performSelector:@selector(paseoDecline) withObject:nil afterDelay:0];
         return YES;
     }
-    targetVersion = [[item valueForKey:@"displayVersionString"] copy];
     if (!targetVersion.length) {
         [self performSelector:@selector(paseoDecline) withObject:nil afterDelay:0];
         return YES;

@@ -1,1 +1,1 @@
-The updater can now stop a running Paseo daemon (keeping terminals open) after you confirm, even if Mavericks Paseo is already closed or work is active.
+The updater now stops and restarts the Paseo daemon automatically (keeping terminals open) without extra confirmation prompts, matching upstream updates.

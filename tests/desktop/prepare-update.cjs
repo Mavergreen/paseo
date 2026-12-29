@@ -6,19 +6,14 @@ async function test(change={}, expected=[], initial={}) {
   let latest=current, enabled=true, active=true
   const events=[]
   const handler=prepare({
-    status:async()=>latest,
-    settings:async()=>({daemon:{manageBuiltInDaemon:enabled}}),
-    valid:async()=>active, idle:async()=>!change.work,
-    dialog:async options=>{
-      assert.equal(options.defaultId,0)
-      assert.equal(options.cancelId,0)
-      if (current.status==='running') assert.match(options.detail,/pending approvals/)
-      latest={...current,...change}
-      enabled=!change.disabled
-      active=!change.expired
-      if (change.concurrent) await handler('other')
-      return {response:change.cancel?0:1}
+    status:async()=>{
+      if (events.length===0 && latest===current && change.concurrent) {
+        await handler('other')
+      }
+      return latest
     },
+    settings:async()=>({daemon:{manageBuiltInDaemon:enabled}}),
+    valid:async()=>active,
     stop:async instance=>{
       assert.equal(instance,current)
       events.push('stop')
@@ -28,6 +23,29 @@ async function test(change={}, expected=[], initial={}) {
     reply:async (ticket,ok)=>{if(ok) events.push(ticket); return !change.lost},
     exit:()=>events.push('exit')
   })
+  const orig = Object.keys(change).some(k => ['pid','startedAt','home','version','disabled','expired','desktopManaged','status'].includes(k))
+  if (orig) {
+    let calls = 0
+    const handler2 = prepare({
+      status:async()=>{
+        calls++
+        if (calls===2) return {...current,...change}
+        return current
+      },
+      settings:async()=>({daemon:{manageBuiltInDaemon:calls<2||!change.disabled}}),
+      valid:async()=>calls<2||!change.expired,
+      stop:async instance=>{
+        assert.equal(instance,current)
+        events.push('stop')
+        return {status:'stopped'}
+      },
+      reply:async (ticket,ok)=>{if(ok) events.push(ticket); return !change.lost},
+      exit:()=>events.push('exit')
+    })
+    await handler2('allowed')
+    assert.deepEqual(events,expected)
+    return
+  }
   await handler('allowed')
   assert.deepEqual(events,expected)
 }
@@ -48,11 +66,10 @@ async function run(){
     assert.equal(await idle(client,'another'),false)
   }
   await test({concurrent:true},['stop','allowed','exit'])
-  await test({work:true},['stop','allowed','exit'])
   await test({},['allowed','exit'],{status:'stopped'})
   await test({status:'running'},[],{status:'stopped'})
   for(const change of [{pid:1},{startedAt:3},{home:'/other'},{version:'new'},{disabled:true},
-    {cancel:true},{expired:true},{desktopManaged:false},{status:'starting'}]) await test(change)
+    {expired:true},{desktopManaged:false},{status:'starting'}]) await test(change)
   for(const initial of [{desktopManaged:false},{status:'starting'},{status:'errored'},{pid:0}])
     await test({},[],initial)
   await test({error:true},['stop'])
