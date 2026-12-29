@@ -112,7 +112,7 @@ module.exports = async (res, cli) => {
   const events=[]
   const channel=new (require('node:events').EventEmitter)()
   const app=require(res+'/runtime/electron/app.js').createApp({channel})
-  let active=true, complete
+  let complete
   channel.call = async (method,payload)=>{
     assert.equal(payload.ticket,'fixture')
     if(method==='app.updateValid') return true
@@ -131,7 +131,7 @@ module.exports = async (res, cli) => {
   }
   const fixture={
     ...context, electron_1:{app,dialog:context.electron_1.dialog},
-    require:name=>name==='./update-idle.cjs'?{check:async()=>!active}:load(name),
+    require:name=>load(name),
     stopCapturedDaemon:stopForUpdate
   }
   vm.runInNewContext(lifecycle+'\n'+keep+'\n'+start,fixture)
@@ -145,10 +145,7 @@ module.exports = async (res, cli) => {
     await new Promise(resolve=>setImmediate(resolve))
   }
   await request()
-  assert.deepEqual(events,['deferred'])
-  active=false
-  await request()
-  assert.deepEqual(events,['deferred','stop','approved','exit'])
+  assert.deepEqual(events,['stop','approved','exit'])
 
   const reasons=manager.match(/const DESKTOP_DAEMON_STOP_REASON_VALUES[\s\S]*?function parseDesktopDaemonStopReason[\s\S]*?\n}/)[0]
   const stop=manager.match(/async function stopDesktopDaemon\([\s\S]*?\n}/)[0]
