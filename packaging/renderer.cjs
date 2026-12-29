@@ -49,7 +49,7 @@ module.exports = function patchRenderer(res, replaceOnce) {
   const start = source.indexOf('e.useCliInstall=function')
   const end = source.indexOf('\n', start)
   if (end === -1) throw Error('Missing CLI hook boundary')
-  const hook = replaceOnce(source.slice(start, end), 'const I=y;let k;', 'const I=false;let k;')
+  const hook = replaceOnce(source.slice(start, end), '(0,r(d[6]).shouldUseDesktopDaemon)()', 'false')
   let text = fs.readFileSync(__dirname + '/app-region-shim.js', 'utf8') +
     source.slice(0, start) + hook + source.slice(end)
   const hasUpdate = text.match(/return\{hasUpdate:([a-zA-Z_$]),readyToInstall:([a-zA-Z_$]),downloading:/)
