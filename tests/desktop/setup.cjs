@@ -24,15 +24,20 @@ function metro(name, deps) {
 }
 const translation = {useTranslation:()=>({t:key=>key}),useToast:()=>({})}
 const react = {useState:x=>[x,()=>{}],useMemo:f=>f(),useCallback:f=>f}
+function statusQuery({enabled}) {
+  assert.equal(enabled,false,'CLI status query must stay disabled')
+  return {}
+}
 const hooks = {
-  useQueryClient:()=>({}),useQuery:()=>({}),useMutation:()=>({
+  useQueryClient:()=>({}),useQuery:statusQuery,useMutation:()=>({
     mutateAsync:()=>{throw Error('setup tried to install or remove a command')}
   })
 }
 const useCliInstall = metro('useCliInstall',[
   react,{c:n=>Array(n).fill(Symbol.for('react.memo_cache_sentinel'))},translation,hooks,
   {useDesktopIpcErrorReporter:()=>{},useDesktopIpcQueryErrorToast:()=>{}},translation,
-  {shouldUseDesktopDaemon:()=>true}
+  {shouldUseDesktopDaemon:()=>true},
+  {useLocalQuery:statusQuery}
 ])
 const setup = metro('useOrchestrationSetup',[
   react,translation,translation,{useAgentSkills:()=>({connected:false,status:null})},

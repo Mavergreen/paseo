@@ -23,8 +23,9 @@ for (const enabled of [false, true]) {
   const daemon = {relay:{enabled}}
   const config = resolveConfigFromPersisted(home, {daemon})
   assert.equal(config.relayEnabled, enabled)
-  assert.equal(config.relayEnabledMutable, true)
-  assert.equal(resolveReloadableConfig({daemon}, config.configReload).relayEnabled, enabled)
+  assert.deepEqual(config.configReload.overrideControlledPaths, [])
+  const changed = {daemon:{relay:{enabled:!enabled}}}
+  assert.equal(resolveReloadableConfig(changed, config.configReload).relayEnabled, !enabled)
 }
 for (const listen of [home+'/custom.sock', loopback+',100.64.0.1:6767']) {
   const config = resolveConfigFromPersisted(home, {daemon:{listen, relay:{enabled:false}}})
@@ -33,7 +34,10 @@ for (const listen of [home+'/custom.sock', loopback+',100.64.0.1:6767']) {
 }
 assert.deepEqual(inspectTailscaleNetwork(() => ({en0:[{address:'100.64.0.1'}]})).addresses, [])
 assert.equal(getMainListenAddress(loopback+',100.64.0.1:6767'), loopback)
-assert.equal(resolveConfigFromPersisted(home, {}, {env:{PASEO_RELAY_ENABLED:'true'}}).relayEnabled, true)
+const forced = resolveConfigFromPersisted(home, {}, {env:{PASEO_RELAY_ENABLED:'true'}})
+assert.equal(forced.relayEnabled, true)
+assert(forced.configReload.overrideControlledPaths.includes('daemon.relay.enabled'))
+assert.equal(resolveReloadableConfig({daemon:{relay:{enabled:false}}}, forced.configReload).relayEnabled, true)
 console.log('PASS offline listener and relay configuration')
 const loader = server+'speech/providers/local/sherpa/sherpa-onnx-node-loader.js'
 const { loadSherpaOnnxNode } = await import(pathToFileURL(loader))

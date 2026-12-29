@@ -35,6 +35,7 @@ function commands(manager,api,calls) {
   const parser = manager.match(/function parseAppUpdateCheckIntent\(args\) \{[^}]+\}/)[0]
   const handlers = manager.match(/check_app_update: async [\s\S]+?(?=get_local_daemon_version:)/)[0]
   return vm.runInNewContext(parser+'\n({'+handlers+'})', {
+    options:{outputMute:{restoreAll:async () => calls.push('restore audio')}},
     auto_updater_js_1:api,
     loadAutoUpdater:async () => api,
     resolveDesktopAppVersion:() => fs.readFileSync(path.resolve(__dirname,'../../UPSTREAM_VERSION'),'utf8').trim(),
@@ -60,7 +61,7 @@ async function upstreamOrder(manager,service) {
   await ipc.check_app_update({intent:'manual'})
   assert.deepEqual(calls,['check'])
   await ipc.install_app_update({})
-  assert.deepEqual(calls,['check','daemon stop app_update',['install',true]])
+  assert.deepEqual(calls,['check','restore audio','daemon stop app_update',['install',true]])
   console.log('PASS upstream fixture order',JSON.stringify(calls))
 }
 

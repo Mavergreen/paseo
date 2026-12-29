@@ -18,6 +18,7 @@ async function exercise(source, keep, owned) {
   app.exit = code => { actions.push('exit '+code); done() }
   const lifecycle = createQuitLifecycle({
     app, closeTransportSessions() { actions.push('close') },
+    async restoreOutputMute() { actions.push('restore audio') },
     stopDesktopManagedDaemonIfNeeded: () => stopDesktopManagedDaemonOnQuitIfNeeded({
       settingsStore: { get: async () => ({daemon:{keepRunningAfterQuit:keep}}) },
       isDesktopManagedDaemonRunning: () => owned,
@@ -35,13 +36,13 @@ async function exercise(source, keep, owned) {
     await new Promise(resolve => setImmediate(resolve))
     app.quit()
     channel.emit('event:app.beforeQuit')
-    assert.deepEqual(actions, ['close','stop'])
+    assert.deepEqual(actions, ['close','restore audio','stop'])
   }
   release()
   const deadline = setTimeout(() => assert.fail('quit stalled'), 2000)
   await exited
   clearTimeout(deadline)
-  assert.deepEqual(actions, owned && !keep ? ['close','stop','exit 0'] : ['close','exit 0'])
+  assert.deepEqual(actions, owned && !keep ? ['close','restore audio','stop','exit 0'] : ['close','restore audio','exit 0'])
 }
 async function run() {
   for (const source of ['native','app']) {

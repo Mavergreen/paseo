@@ -2,7 +2,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const server = 'node_modules/@getpaseo/server/'
 const missing = new Set([
   ...['LICENSE.md', 'claude', 'package.json'].map(name =>
     'node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64/' + name),
@@ -20,13 +19,8 @@ function prepare(archive, length) {
       if (!name || name === '.' || name === '..' || /[\/\\\0]/.test(name))
         throw Error('Invalid ASAR component: ' + name)
       const file = prefix + name
-      if ('link' in item) {
-        const target = files['CLAUDE.md']
-        if (file !== server+'AGENTS.md' || item.link !== server+'CLAUDE.md' ||
-            !target || target.unpacked || 'link' in target || 'files' in target)
-          throw Error('Unexpected ASAR link: ' + file)
-        files[name] = { ...target }
-      } else if ('files' in item) {
+      if ('link' in item) throw Error('Unexpected ASAR link: ' + file)
+      if ('files' in item) {
         visit(item.files, file + '/')
       } else if (item.unpacked) {
         const stat = fs.lstatSync(archive.archivePath+'.unpacked/'+file, { throwIfNoEntry: false })

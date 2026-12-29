@@ -36,6 +36,14 @@ on, so its package holds none, and Node starts without it.
 Revisit when nodejs-24 publishes a standalone archive with relative library search paths: bundle that and drop
 the install_name_tool step.
 
+## Paseo 0.23.0 theme notices
+
+In the converted app's `Contents/Resources/app.asar/node_modules/@pierre/highlights`,
+`grep -E '"(license|version)"' package.json` showed `apache-2.0` and `0.7.0`.
+`head -2 LICENSE.md` showed Apache License, Version 2.0, January 2004.
+`grep '^## ' NOTICE.md` listed Sources, MIT themes and Apache-2.0 themes.
+Keep both files in place and accept the lowercase spelling for this package.
+
 ## Redistribution review for Paseo 0.21.5
 
 From the converted app's `Contents/Resources`,
@@ -106,6 +114,14 @@ returned 0.16.47. The other versions below come from the bundled
 - trust: deviates: QUEUE 1: Packaged Node and WebKit still need the ca-certs consumer table.
 
 ## Carried workarounds
+
+- `packaging/desktop.cjs` skips Paseo's Chromium compositor watchdog on AquaWebKit.
+  In the installed .12 app's Contents/Resources, `grep -nE 'FRAME_PROBE_INTERVAL_MS|isVisible|isMinimized' app/dist/window/compositor-watchdog/index.js`
+  showed a 2000 ms probe checking window state. `grep -n 'window.state' runtime/electron/browser-window.js`
+  showed `callSync`. Under IPC backpressure these polls can stall the main process
+  (Paseo queue item 14). Remove the edit and the watchdog assertion in
+  `tests/conversion-test.sh` when upstream drops the watchdog or the replacement
+  runtime passes the queued backpressure regression with the watchdog enabled.
 
 - `packaging/app-region-shim.js` maps React's `style.WebkitAppRegion` onto
   `-webkit-dashboard-region`, which is what the title bar's drag area sets. Electron-Converter's runtime
