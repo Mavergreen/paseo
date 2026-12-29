@@ -36,6 +36,14 @@ on, so its package holds none, and Node starts without it.
 Revisit when nodejs-24 publishes a standalone archive with relative library search paths: bundle that and drop
 the install_name_tool step.
 
+## Paseo 0.23.0 theme notices
+
+In the converted app's `Contents/Resources/app.asar/node_modules/@pierre/highlights`,
+`grep -E '"(license|version)"' package.json` showed `apache-2.0` and `0.7.0`.
+`head -2 LICENSE.md` showed Apache License, Version 2.0, January 2004.
+`grep '^## ' NOTICE.md` listed Sources, MIT themes and Apache-2.0 themes.
+Keep both files in place and accept the lowercase spelling for this package.
+
 ## Redistribution review for Paseo 0.21.5
 
 From the converted app's `Contents/Resources`,

@@ -131,6 +131,13 @@ def audit_package_tree(nm_root):
         if name != expected_name:
             sys.exit(f"Package name mismatch at {pkg_dir}: {name!r} != {expected_name!r}")
         lic = meta.get('license')
+        if name == '@pierre/highlights':
+            notice = pkg_dir / 'NOTICE.md'
+            check(notice)
+            if not notice.read_bytes().strip():
+                sys.exit(f"Empty notice: {notice}")
+            if lic == 'apache-2.0':
+                lic = 'Apache-2.0'
         if name == '@anthropic-ai/claude-agent-sdk' and lic == 'SEE LICENSE IN README.md':
             pass
         elif not isinstance(lic, str) or lic not in PERMISSIVE_LICENSES:

@@ -86,6 +86,12 @@ printf '{"name":"copyleft-plugin","license":"GPL-3.0"}\n' > "$resources/builtin-
 refuse "Unreviewed license for builtin plugin copyleft-plugin"
 rm -rf "$resources/builtin-plugins/copyleft-plugin"
 mkdir -p "$resources/app.asar/node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64"
+highlights="$resources/app.asar/node_modules/@pierre/highlights"
+mkdir -p "$highlights"
+printf '{"name":"@pierre/highlights","license":"apache-2.0"}\n' > "$highlights/package.json"
+printf 'Apache License\n' > "$highlights/LICENSE.md"
+refuse "NOTICE.md"
+printf 'Theme notices\n' > "$highlights/NOTICE.md"
 mkdir -p "$resources/app.asar/node_modules/@getpaseo/server/licenses"
 collect
 cmp "$sdk" "$dest/LICENSE.Claude-Agent-SDK"
