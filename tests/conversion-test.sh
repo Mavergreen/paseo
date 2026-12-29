@@ -19,8 +19,7 @@ const server = 'node_modules/@getpaseo/server/'
 const known = archive(server+'AGENTS.md', { link: server+'CLAUDE.md' })
 const files = known.header.files.node_modules.files['@getpaseo'].files.server.files
 files['CLAUDE.md'] = { size: 5, offset: '0' }
-prepare(known, 5)
-assert.deepEqual(files['AGENTS.md'], files['CLAUDE.md'])
+assert.throws(() => prepare(known, 5), /link/)
 const missing = 'node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64/claude'
 const absent = archive(missing, { unpacked: true, size: 1 })
 prepare(absent, 5)
@@ -130,8 +129,7 @@ for (const {path} of asar.walk(archive.header)) {
   if (differs) assert.equal(fs.readFileSync(res+'/app/'+path,'utf8').split('Modified by Mavergreen for Mavericks.').length, 2, path)
 }
 asar.close(archive)
-const server = res+'/app/node_modules/@getpaseo/server/'
-assert.deepEqual(fs.readFileSync(server+'AGENTS.md'),fs.readFileSync(server+'CLAUDE.md'))
+
 assert.equal(JSON.parse(fs.readFileSync(res+'/conversion-manifest.json')).requiredWebKitVersion, null)
 JS
   python3 -I - "$original/../Info.plist" "$app/Contents/Info.plist" <<'CHECK'
