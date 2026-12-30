@@ -1,0 +1,1 @@
+Paseo now requires OpenSSL 3.5.10-mavericks.27 or newer to match its bundled Node.js 24 runtime.
