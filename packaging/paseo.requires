@@ -1,2 +1,2 @@
-openssl35>=3.5.10-mavericks.26
+openssl35>=3.5.10-mavericks.27
 libcxx22>=22.1.8-mavericks.50
