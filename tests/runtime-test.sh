@@ -86,6 +86,7 @@ cat > "$inputs/go126/bin/go" <<SH
 #!/bin/sh
 [ "\$GOOS:\$GOARCH:\$CGO_ENABLED" = darwin:amd64:0 ] || exit 1
 [ "\$MAVERGREEN_CLANG22" = '$d/clang22' ] || { echo "unexpected MAVERGREEN_CLANG22=\$MAVERGREEN_CLANG22" >&2; exit 1; }
+[ "\$MAVERGREEN_SDK10_9" = '$d/clang22' ] || { echo "unexpected MAVERGREEN_SDK10_9=\$MAVERGREEN_SDK10_9" >&2; exit 1; }
 while [ "\$1" != -o ]; do shift; done
 echo x86_64 > "\$2"
 chmod +x "\$2"
