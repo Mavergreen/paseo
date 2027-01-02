@@ -68,6 +68,10 @@ case ${1:-} in
     cp "$inputs/node24/lib/$libnode" "$out/$libnode"
     "${INSTALL_NAME_TOOL:?}" -rpath "$mg/node24/lib" @loader_path/ "$out/node"
     out=$(cd "$out" && pwd -P)
+    if [ -z "${MAVERGREEN_CLANG22:-}" ]; then
+      MAVERGREEN_CLANG22=$(sh "$scripts/fetch_clang22.sh" "$(dirname "$0")/../components/clang22")
+    fi
+    export MAVERGREEN_CLANG22
     export GOFLAGS= GOAMD64=v1
     export GOROOT="$inputs/go126" GOTOOLCHAIN=local GOENV=off GOWORK=off
     export GOPATH="$out/gopath" GOCACHE="$out/gocache" GOPROXY="file://$inputs/goproxy"

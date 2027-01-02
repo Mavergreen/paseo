@@ -77,12 +77,18 @@ cat > "$d/bin/edit" <<'SH'
 [ "$1 $2 $3" = '-rpath /usr/local/mavergreen/node24/lib @loader_path/' ] && [ "${4##*/}" = node ] && [ "$#" -eq 4 ]
 SH
 chmod +x "$d/bin/edit"
-cat > "$inputs/go126/bin/go" <<'SH'
+cat > "$d/bin/fetch_clang22.sh" <<SH
 #!/bin/sh
-[ "$GOOS:$GOARCH:$CGO_ENABLED" = darwin:amd64:0 ] || exit 1
-while [ "$1" != -o ]; do shift; done
-echo x86_64 > "$2"
-chmod +x "$2"
+printf '%s\n' '$d/clang22'
+SH
+chmod +x "$d/bin/fetch_clang22.sh"
+cat > "$inputs/go126/bin/go" <<SH
+#!/bin/sh
+[ "\$GOOS:\$GOARCH:\$CGO_ENABLED" = darwin:amd64:0 ] || exit 1
+[ "\$MAVERGREEN_CLANG22" = '$d/clang22' ] || { echo "unexpected MAVERGREEN_CLANG22=\$MAVERGREEN_CLANG22" >&2; exit 1; }
+while [ "\$1" != -o ]; do shift; done
+echo x86_64 > "\$2"
+chmod +x "\$2"
 SH
 chmod +x "$inputs/go126/bin/go"
 build() {

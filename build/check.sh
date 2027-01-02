@@ -18,6 +18,7 @@ if [ -z "$version" ]; then
 fi
 test -n "$version"
 cl=$(sh "$SHIPYARD/fetch_clang22.sh" components/clang22)
+export MAVERGREEN_CLANG22="$cl"
 export INSTALL_NAME_TOOL="$cl/bin/llvm-install-name-tool"
 export NM="$cl/bin/llvm-nm" LIPO="$cl/bin/llvm-lipo" OTOOL="$cl/bin/llvm-otool" STRINGS="$cl/bin/llvm-strings"
 if [ "${2:-}" != package ]; then
